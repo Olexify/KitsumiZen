@@ -1,41 +1,68 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><link rel="stylesheet" href="popup.css"></head>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="pointer.css">
+<link rel="stylesheet" href="popup.css">
+</head>
 <body>
-  <h1>KitsumiZen</h1>
-  <label class="row"><span>Hide player UI</span><input type="checkbox" id="enabled"></label>
-  <label class="row"><span>Apply</span>
-    <select id="scope"><option value="always">Always</option><option value="fullscreen">Only in fullscreen</option></select>
-  </label>
-  <label class="row"><span>Hotkey</span><input type="text" id="hotkey" readonly title="Click, then press a combo with Ctrl/Alt"></label>
+  <header>
+    <h1>KitsumiZen</h1>
+    <label class="switch" title="Hide player UI"><input type="checkbox" id="enabled"><span></span></label>
+  </header>
 
-  <h2>Hide</h2>
-  <label class="row"><span>Seek / volume popups</span><input type="checkbox" id="hideSeek"></label>
-  <label class="row"><span>Hold-to-speed 2x</span><input type="checkbox" id="hideSpeed"></label>
-  <label class="row"><span>Captions</span><input type="checkbox" id="hideCaptions"></label>
-  <label class="row"><span>Rest of the page</span><input type="checkbox" id="hidePage"></label>
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="general">General</button>
+    <button type="button" role="tab" data-tab="pointer">Pointer</button>
+  </nav>
 
-  <h2>Pointer</h2>
-  <label class="row"><span>Style</span>
-    <select id="cursor">
-      <option value="hidden">Hidden</option>
-      <option value="system">System</option>
-      <option value="dot">Dot</option>
-      <option value="ring">Ring (smooth)</option>
-      <option value="crosshair">Crosshair</option>
-      <option value="glow">Glow (smooth)</option>
-      <option value="arrow">Arrow</option>
-      <option value="trail">Comet trail</option>
-    </select>
-  </label>
-  <label class="row"><span>Color</span><input type="color" id="cursorColor"></label>
-  <label class="row"><span>Size</span><input type="range" id="cursorSize" min="12" max="56" step="2"></label>
-  <label class="row"><span>Opacity</span><input type="range" id="cursorOpacity" min="20" max="100" step="5"></label>
-  <label class="row"><span>Fade when idle</span>
-    <select id="idleHide"><option value="0">Never</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option></select>
-  </label>
-  <label class="row"><span>Click ripple</span><input type="checkbox" id="ripple"></label>
+  <section id="tab-general" role="tabpanel">
+    <label class="row"><span>Apply</span>
+      <select id="scope"><option value="always">Always</option><option value="fullscreen">Only in fullscreen</option></select>
+    </label>
+    <label class="row"><span>Hotkey</span><input type="text" id="hotkey" readonly title="Click, then press a combo with Ctrl/Alt"></label>
+    <h2>Hide</h2>
+    <label class="row"><span>Seek / volume popups</span><input type="checkbox" id="hideSeek"></label>
+    <label class="row"><span>Hold-to-speed 2x</span><input type="checkbox" id="hideSpeed"></label>
+    <label class="row"><span>Captions</span><input type="checkbox" id="hideCaptions"></label>
+    <label class="row"><span>Rest of the page</span><input type="checkbox" id="hidePage"></label>
+  </section>
 
-  <p class="hint" id="hint"></p>
+  <section id="tab-pointer" role="tabpanel" hidden>
+    <div class="grid" id="grid" role="radiogroup" aria-label="Pointer"></div>
+    <div class="row" id="imageRow"><span>Your image</span>
+      <span class="btns"><button type="button" id="upload">Upload…</button><button type="button" id="removeImage">Remove</button></span>
+    </div>
+    <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
+    <label class="row" id="hotspotRow"><span>Image hot spot</span>
+      <select id="customHotspot"><option value="center">Center</option><option value="tip">Top-left tip</option></select>
+    </label>
+    <label class="row"><span>Color</span><input type="color" id="cursorColor"></label>
+    <label class="row"><span>Size</span><input type="range" id="cursorSize" min="12" max="56" step="2"></label>
+    <label class="row"><span>Opacity</span><input type="range" id="cursorOpacity" min="20" max="100" step="5"></label>
+    <label class="row"><span>Motion</span>
+      <select id="motion">
+        <option value="auto">Auto (per pointer)</option><option value="none">None</option>
+        <option value="face">Face direction</option><option value="hop">Hop &amp; face</option>
+        <option value="spin">Spin</option><option value="sway">Sway</option>
+      </select>
+    </label>
+    <label class="row"><span>Trail</span>
+      <select id="particles">
+        <option value="none">None</option><option value="sparkles">Sparkles</option>
+        <option value="petals">Sakura petals</option><option value="hearts">Hearts</option>
+      </select>
+    </label>
+    <label class="row"><span>Click effect</span>
+      <select id="clickEffect">
+        <option value="none">None</option><option value="ripple">Ripple</option>
+        <option value="burst">Sparkle burst</option><option value="poof">Smoke poof</option>
+      </select>
+    </label>
+    <label class="row"><span>Fade when idle</span>
+      <select id="idleHide"><option value="0">Never</option><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option></select>
+    </label>
+  </section>
+
+  <p class="hint" id="hint" aria-live="polite"></p>
   <script src="defaults.js"></script>
   <script src="popup.js"></script>
 </body></html>

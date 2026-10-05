@@ -1,5 +1,30 @@
 // Shared by the content script and the popup (loaded first in both).
 globalThis.KZ = (() => {
+  // Every pointer the extension can draw. CSS pointers are styled in zen.css;
+  // image pointers use an SVG from /pointers (or the user's own upload for "custom").
+  //   scale  - size multiplier on top of the Size slider
+  //   hot    - hot spot as a fraction of the box (where the real mouse sits)
+  //   motion - default motion when Motion is "auto"
+  //   faces  - which way the art looks (1 right, -1 left), used by face/hop motion
+  //   eased  - pointer glides toward the mouse instead of snapping
+  const POINTERS = {
+    dot: { label: "Dot" },
+    ring: { label: "Ring", eased: true },
+    crosshair: { label: "Crosshair" },
+    glow: { label: "Glow", eased: true },
+    arrow: { label: "Arrow", hot: [0.125, 0.09] },
+    trail: { label: "Comet" },
+    kitsumi: { label: "Kitsumi", img: "pointers/kitsumi.svg", scale: 2.4, motion: "hop", faces: -1 },
+    pony: { label: "Pony racer", img: "pointers/pony.svg", scale: 2.4, motion: "hop", faces: 1 },
+    ninjafox: { label: "Ninja fox", img: "pointers/ninja-fox.svg", scale: 2.1, motion: "hop", faces: -1 },
+    shuriken: { label: "Shuriken", img: "pointers/shuriken.svg", scale: 1.5, motion: "spin" },
+    kunai: { label: "Kunai", img: "pointers/kunai.svg", scale: 1.8, motion: "sway", hot: [0.06, 0.06] },
+    ramen: { label: "Ramen", img: "pointers/ramen.svg", scale: 1.9, motion: "sway" },
+    carrot: { label: "Carrot", img: "pointers/carrot.svg", scale: 1.8, motion: "sway" },
+    horseshoe: { label: "Horseshoe", img: "pointers/horseshoe.svg", scale: 1.7, motion: "sway" },
+    custom: { label: "Your image", img: "", scale: 2.2, motion: "none" },
+  };
+
   const DEFAULTS = {
     enabled: true,
     scope: "always", // always | fullscreen
@@ -8,16 +33,27 @@ globalThis.KZ = (() => {
     hideSpeed: true,
     hideCaptions: false,
     hidePage: false, // hide masthead, sidebar, comments, etc. (best effort)
-    cursor: "hidden", // hidden | system | dot | ring | crosshair | glow | arrow | trail
+    cursor: "hidden", // hidden | system | any key of POINTERS
     cursorColor: "#ffffff",
     cursorSize: 22,
     cursorOpacity: 100, // percent
+    cursorImage: "", // data: URL used by the "custom" pointer
+    customHotspot: "center", // center | tip (top-left)
+    motion: "auto", // auto | none | face | hop | spin | sway
+    particles: "none", // none | sparkles | petals | hearts
+    clickEffect: "ripple", // none | ripple | burst | poof
     idleHide: 0, // seconds until the custom pointer fades; 0 = never
-    ripple: true,
   };
-  const CURSORS = ["hidden", "system", "dot", "ring", "crosshair", "glow", "arrow", "trail"];
+
+  const CURSORS = ["hidden", "system", ...Object.keys(POINTERS)];
+  const MOTIONS = ["auto", "none", "face", "hop", "spin", "sway"];
+  const PARTICLES = ["none", "sparkles", "petals", "hearts"];
+  const CLICKS = ["none", "ripple", "burst", "poof"];
+  const IMAGE_RE = /^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/]+=*$/;
+  const MAX_IMAGE = 3_000_000; // characters of data: URL (~2.2 MB file)
   const HOTKEY_RE = /^(?:(?:Ctrl|Alt|Shift|Meta)\+)+(?:Key[A-Z]|Digit\d|F\d{1,2})$/;
   const clamp = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
+  const oneOf = (v, list, d) => (list.includes(v) ? v : d);
 
   // "Alt+Shift+KeyZ" for a keydown event, or null for a bare modifier press.
   function hotkeyOf(e) {
@@ -27,20 +63,46 @@ globalThis.KZ = (() => {
   }
   // Must include Ctrl/Alt/Meta so plain typing never triggers it.
   const validHotkey = (h) => HOTKEY_RE.test(h) && /(?:Ctrl|Alt|Meta)\+/.test(h);
+  const validImage = (u) => typeof u === "string" && u.length <= MAX_IMAGE && IMAGE_RE.test(u);
 
   // Coerce anything read from storage into a valid settings object.
-  function normalize(raw) {
+  function normalize(raw = {}) {
     const s = { ...DEFAULTS, ...raw };
-    for (const k of ["enabled", "ripple", "hideSeek", "hideSpeed"]) s[k] = s[k] !== false;
+    for (const k of ["enabled", "hideSeek", "hideSpeed"]) s[k] = s[k] !== false;
     for (const k of ["hideCaptions", "hidePage"]) s[k] = s[k] === true;
-    if (!["always", "fullscreen"].includes(s.scope)) s.scope = DEFAULTS.scope;
+    s.scope = oneOf(s.scope, ["always", "fullscreen"], DEFAULTS.scope);
     if (!validHotkey(s.hotkey)) s.hotkey = DEFAULTS.hotkey;
-    if (!CURSORS.includes(s.cursor)) s.cursor = DEFAULTS.cursor;
+    if (!validImage(s.cursorImage)) s.cursorImage = "";
+    s.cursor = oneOf(s.cursor, CURSORS, DEFAULTS.cursor);
+    if (s.cursor === "custom" && !s.cursorImage) s.cursor = DEFAULTS.cursor;
     if (!/^#[0-9a-f]{6}$/i.test(s.cursorColor)) s.cursorColor = DEFAULTS.cursorColor;
     s.cursorSize = clamp(s.cursorSize, 12, 56, DEFAULTS.cursorSize);
     s.cursorOpacity = clamp(s.cursorOpacity, 20, 100, DEFAULTS.cursorOpacity);
+    s.customHotspot = oneOf(s.customHotspot, ["center", "tip"], DEFAULTS.customHotspot);
+    s.motion = oneOf(s.motion, MOTIONS, DEFAULTS.motion);
+    s.particles = oneOf(s.particles, PARTICLES, DEFAULTS.particles);
+    // v1.0 stored a boolean "ripple" instead of clickEffect.
+    if (raw.clickEffect === undefined && raw.ripple === false) s.clickEffect = "none";
+    s.clickEffect = oneOf(s.clickEffect, CLICKS, DEFAULTS.clickEffect);
     s.idleHide = clamp(s.idleHide, 0, 10, DEFAULTS.idleHide);
+    delete s.ripple;
     return s;
   }
-  return { DEFAULTS, normalize, hotkeyOf, validHotkey };
+
+  // Layout for a pointer: box size, hot spot, effective motion and facing.
+  function pointerLayout(s) {
+    const p = POINTERS[s.cursor];
+    if (!p) return null;
+    const hot = s.cursor === "custom" && s.customHotspot === "tip" ? [0, 0] : p.hot || [0.5, 0.5];
+    return {
+      kind: "img" in p ? "img" : "css",
+      size: Math.round(s.cursorSize * (p.scale || 1)),
+      hot,
+      motion: s.motion === "auto" ? p.motion || "none" : s.motion,
+      faces: p.faces || 1,
+      eased: !!p.eased,
+    };
+  }
+
+  return { POINTERS, DEFAULTS, CURSORS, MOTIONS, PARTICLES, CLICKS, normalize, pointerLayout, hotkeyOf, validHotkey, validImage };
 })();

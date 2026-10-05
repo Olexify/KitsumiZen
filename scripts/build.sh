@@ -4,5 +4,5 @@ set -e
 cd "$(dirname "$0")/.."
 mkdir -p dist
 rm -f dist/kitsumizen.zip
-zip -r dist/kitsumizen.zip manifest.json src icons LICENSE
+zip -r dist/kitsumizen.zip manifest.json src icons pointers LICENSE
 echo "Built dist/kitsumizen.zip"

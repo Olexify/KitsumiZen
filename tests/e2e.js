@@ -3,6 +3,9 @@
 const { chromium } = require("playwright");
 const crypto = require("crypto");
 const path = require("path");
+const fs = require("fs");
+const os = require("os");
+const zlib = require("zlib");
 const assert = require("assert");
 
 const EXT = path.resolve(__dirname, "..");
@@ -16,14 +19,20 @@ const MOCK = `<html><body style="margin:0"><div class="html5-video-player" style
   const id = [...crypto.createHash("sha256").update(EXT).digest("hex").slice(0, 32)]
     .map((c) => String.fromCharCode(97 + parseInt(c, 16))).join("");
   const ctx = await chromium.launchPersistentContext(
-    path.join(require("os").tmpdir(), "kz-e2e-profile"),
+    fs.mkdtempSync(path.join(os.tmpdir(), "kz-e2e-")),
     { headless: false, executablePath: process.env.CHROME_PATH || undefined,
       args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--headless=new"] });
   try {
-    await ctx.route("**/*", (r) => r.fulfill({ contentType: "text/html", body: MOCK }));
+    await ctx.route(/^https?:/, (r) => r.fulfill({ contentType: "text/html", body: MOCK }));
     const pop = await ctx.newPage();
     await pop.goto(`chrome-extension://${id}/src/popup.html`);
     const set = (o) => pop.evaluate((o) => new Promise((r) => chrome.storage.local.set(o, r)), o);
+    const stored = (k) => pop.evaluate((k) => chrome.storage.local.get(k).then((r) => r[k]), k);
+    const until = async (fn, what, ms = 4000) => {
+      for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise((r) => setTimeout(r, 50))) if (await fn()) return;
+      throw new Error(`timed out waiting for: ${what}`);
+    };
+    await pop.evaluate(() => chrome.storage.local.clear());
     await set({ enabled: true, cursor: "hidden", hideSeek: true, hideSpeed: true });
 
     const p = await ctx.newPage();
@@ -107,8 +116,117 @@ const MOCK = `<html><body style="margin:0"><div class="html5-video-player" style
 
     await set({ cursor: "bogus", cursorColor: "red;}", cursorSize: "x" }); await settle();
     assert.equal(await p.evaluate(() => document.documentElement.getAttribute("data-kz-cursor")), "hidden", "bad stored values fall back");
+
+    // ---------- decorative pointers, motion, particles, click effects ----------
+    const q = (fn, ...a) => p.evaluate(fn, ...a);
+    const wiggle = async (x0, x1, y = 180) => { await p.mouse.move(x0, y); await p.mouse.move(x1, y, { steps: 6 }); };
+
+    await set({ cursor: "kitsumi", clickEffect: "ripple", particles: "none", motion: "auto" }); await settle();
+    await wiggle(150, 300);
+    await p.waitForFunction(() => document.querySelector(".kz-img")?.complete);
+    const k = await q(() => {
+      const img = document.querySelector(".kz-img"), box = document.querySelector(".kz-cursor");
+      return { src: img.src, w: img.naturalWidth, kind: box.dataset.kind, motion: box.dataset.motion,
+        moving: box.classList.contains("kz-moving"), flip: document.querySelector(".kz-flip").style.getPropertyValue("--kz-flip") };
+    });
+    assert.ok(k.src.endsWith("/pointers/kitsumi.svg") && k.w > 0, "bundled pointer image loads in the page");
+    assert.equal(k.kind, "img", "image pointer kind");
+    assert.equal(k.motion, "hop", "characters hop by default");
+    assert.ok(k.moving, "kz-moving while the mouse moves");
+    assert.equal(k.flip, "-1", "left-facing art turns to face right when moving right");
+    await wiggle(300, 120);
+    assert.equal(await q(() => document.querySelector(".kz-flip").style.getPropertyValue("--kz-flip")), "1", "turns back when moving left");
+    assert.equal(await q(() => getComputedStyle(document.querySelector(".kz-anim")).animationName), "kz-hop", "hop animation runs while moving");
+
+    await set({ cursor: "shuriken" }); await settle();
+    await wiggle(200, 260);
+    assert.equal(await q(() => getComputedStyle(document.querySelector(".kz-anim")).animationName), "kz-spin", "shuriken spins");
+
+    await set({ cursor: "kunai" }); await settle();
+    await p.mouse.move(100, 200); await p.mouse.move(400, 200, { steps: 4 });
+    assert.match(await q(() => document.querySelector(".kz-tilt").style.transform), /rotate\((?!0deg)/, "kunai sways with velocity");
+
+    await set({ cursor: "ring", motion: "spin" }); await settle();
+    assert.equal(await q(() => document.querySelector(".kz-cursor").dataset.motion), "spin", "motion override applies to CSS pointers too");
+    await set({ motion: "auto" });
+
+    await set({ cursor: "dot", particles: "sparkles" }); await settle();
+    await p.mouse.move(100, 100); await p.mouse.move(500, 300, { steps: 25 });
+    assert.ok(await q(() => document.querySelectorAll(".kz-p-sparkle").length) > 3, "sparkle trail spawns");
+    await p.waitForTimeout(1300);
+    assert.equal(await q(() => document.querySelectorAll(".kz-p").length), 0, "particles clean themselves up");
+    for (const [type, cls] of [["petals", ".kz-p-petal"], ["hearts", ".kz-p-heart"]]) {
+      await set({ particles: type }); await settle();
+      await p.mouse.move(100, 100); await p.mouse.move(400, 250, { steps: 15 });
+      assert.ok(await q((c) => document.querySelectorAll(c).length, cls) > 0, `${type} trail spawns`);
+    }
+    await set({ particles: "none" });
+    await p.waitForFunction(() => !document.querySelector(".kz-p"), null, { timeout: 3000 });
+
+    await set({ clickEffect: "burst" }); await settle();
+    await p.mouse.move(300, 180); await p.mouse.down(); await p.mouse.up();
+    assert.equal(await q(() => document.querySelectorAll(".kz-p-sparkle").length), 10, "sparkle burst on click");
+    await set({ clickEffect: "poof" }); await settle();
+    await p.mouse.down(); await p.mouse.up();
+    assert.equal(await q(() => document.querySelectorAll(".kz-p-poof").length), 7, "smoke poof on click");
+    await p.waitForTimeout(900);
+
+    // legacy v1.0 setting: ripple:false means no click effect
+    await pop.evaluate(() => chrome.storage.local.remove("clickEffect"));
+    await set({ ripple: false });
+    await p.reload(); await settle();
+    await p.mouse.move(310, 190); await p.mouse.move(320, 200); await p.mouse.down(); await p.mouse.up();
+    assert.equal(await q(() => document.querySelectorAll(".kz-ripple, .kz-p").length), 0, "legacy ripple:false migrates to no click effect");
+
+    // custom image
+    const png = makePng(8, 8);
+    await set({ cursorImage: png, cursor: "custom" }); await settle();
+    await wiggle(200, 240);
+    await p.waitForFunction(() => document.querySelector(".kz-img")?.complete);
+    assert.equal(await q(() => document.querySelector(".kz-img").src), png, "custom image is used");
+    assert.ok(await q(() => document.querySelector(".kz-img").naturalWidth) === 8, "custom image renders");
+    await set({ cursorImage: "javascript:alert(1)" }); await settle();
+    assert.equal(await q(() => document.documentElement.getAttribute("data-kz-cursor")), "hidden", "invalid image rejected, falls back");
+
+    // ---------- popup UI ----------
+    await pop.reload();
+    await pop.click('.tabs button[data-tab="pointer"]');
+    await pop.click('.tile[title="Shuriken"]');
+    await until(async () => (await stored("cursor")) === "shuriken", "picker saves the choice");
+    assert.equal(await pop.getAttribute('.tile[title="Shuriken"]', "aria-checked"), "true", "picked tile is marked");
+    await pop.setInputFiles("#file", { name: "me.png", mimeType: "image/png", buffer: Buffer.from(makePng(600, 300).split(",")[1], "base64") });
+    await until(async () => (await stored("cursorImage")).startsWith("data:image/png"), "uploaded image saved");
+    assert.equal(await stored("cursor"), "custom", "upload selects the custom pointer");
+    const up = await stored("cursorImage");
+    const dims = await pop.evaluate((u) => new Promise((r) => { const i = new Image(); i.onload = () => r([i.width, i.height]); i.src = u; }), up);
+    assert.deepEqual(dims, [256, 128], "uploaded image is scaled down to 256px");
+    await pop.selectOption("#particles", "petals");
+    await until(async () => (await stored("particles")) === "petals", "trail select saves");
+
     console.log("e2e: all checks passed");
   } finally {
     await ctx.close();
   }
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// Solid-color RGBA PNG as a data: URL (no image library needed).
+function makePng(w, h) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => { let c = 0xffffffff; for (const b of buf) c = crcTable[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const td = Buffer.concat([Buffer.from(type), data]);
+    const c = Buffer.alloc(4); c.writeUInt32BE(crc(td));
+    return Buffer.concat([len, td, c]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6;
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(w * 4, Buffer.from([255, 140, 60, 255]))]);
+  const raw = Buffer.concat(Array(h).fill(row));
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+  return "data:image/png;base64," + png.toString("base64");
+}
