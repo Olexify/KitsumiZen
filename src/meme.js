@@ -1,0 +1,126 @@
+// Meme effects for the content script: pop-up reactions, screen shake / dramatic zoom,
+// and the caption + sticker overlay. Styles live in meme.css.
+globalThis.KZMeme = (() => {
+  const api = globalThis.browser ?? globalThis.chrome;
+  const { STICKERS, REACTION_STICKERS, reactionWords } = globalThis.KZ;
+  const EMOJI = ["😂", "🔥", "💯", "💥", "✨", "😳", "👀", "🤯", "🗿", "😭", "⚡", "🙏"];
+  const COLORS = ["#ffd400", "#ff4fa3", "#29d3ff", "#ffffff", "#7dff4f", "#ff8a3d"];
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const clamp = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
+
+  function node(tag, cls, parent) {
+    const e = document.createElement(tag);
+    e.className = cls;
+    parent?.appendChild(e);
+    return e;
+  }
+  // Element that removes itself when its CSS animation ends.
+  function transient(tag, cls, layer, vars) {
+    const e = node(tag, cls);
+    for (const k in vars) e.style.setProperty(`--${k}`, vars[k]);
+    e.addEventListener("animationend", () => e.remove(), { once: true });
+    layer.appendChild(e);
+    return e;
+  }
+  const stickerUrl = (key, s) => (key === "custom" ? s.stickerImage : api.runtime.getURL(STICKERS[key].img));
+
+  // Pop a reaction at (x, y) in `layer`, a player-sized box of width w and height h.
+  function reaction(layer, x, y, w, h, s) {
+    const kind = s.reaction === "mix" ? pick(["words", "emoji", "stickers"]) : s.reaction;
+    if (kind === "words") {
+      const text = pick(reactionWords(s));
+      const fs = clamp(w * 0.06, 22, 96);
+      const half = Math.min(w / 2, (text.length * fs * 0.62) / 2) + 8;
+      const e = transient("div", "kz-word", layer, {
+        x: `${clamp(x, half, w - half).toFixed(1)}px`, y: `${clamp(y, fs, h - fs * 0.6).toFixed(1)}px`,
+        fs: `${fs.toFixed(1)}px`, c: pick(COLORS), r: `${rand(-14, 14).toFixed(1)}deg`,
+      });
+      e.textContent = text;
+    } else if (kind === "emoji") {
+      const fs = clamp(w * 0.04, 22, 64);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + rand(-0.3, 0.3), dist = fs * rand(1.6, 2.8);
+        const e = transient("div", "kz-p kz-p-emoji", layer, {
+          x: `${x.toFixed(1)}px`, y: `${y.toFixed(1)}px`, s: `${fs.toFixed(1)}px`,
+          dx: `${(Math.cos(a) * dist).toFixed(1)}px`, dy: `${(Math.sin(a) * dist).toFixed(1)}px`,
+          r: `${rand(-60, 60).toFixed(0)}deg`, d: `${rand(0.8, 1.1).toFixed(2)}s`, s0: 0.3, s1: 1.1,
+        });
+        e.textContent = pick(EMOJI);
+      }
+    } else if (kind === "stickers") {
+      const size = clamp(w * 0.16, 64, 220);
+      const img = transient("img", "kz-pop", layer, {
+        x: `${clamp(x, size / 2, w - size / 2).toFixed(1)}px`, y: `${clamp(y, size / 2, h - size / 2).toFixed(1)}px`,
+        ps: `${size.toFixed(0)}px`, r: `${rand(-12, 12).toFixed(1)}deg`,
+      });
+      img.alt = "";
+      img.src = stickerUrl(pick(REACTION_STICKERS), s);
+    }
+  }
+
+  // Shake the video, or punch-zoom it toward (x, y). The video container is
+  // animated, not replaced, so YouTube's player keeps working underneath.
+  let fxTimer = 0;
+  function screenFx(player, x, y, kind) {
+    if (!player || kind === "none") return;
+    player.classList.remove("kz-shake", "kz-zoom");
+    void player.offsetWidth; // restart the animation if it is already running
+    player.style.setProperty("--kz-zx", `${x.toFixed(0)}px`);
+    player.style.setProperty("--kz-zy", `${y.toFixed(0)}px`);
+    player.classList.add(kind === "shake" ? "kz-shake" : "kz-zoom");
+    clearTimeout(fxTimer);
+    fxTimer = setTimeout(() => player.classList.remove("kz-shake", "kz-zoom"), 1500);
+  }
+
+  // ---------- caption + sticker overlay on the main player ----------
+  const O = { el: null, top: null, bottom: null, sticker: null, timer: 0, ro: null };
+
+  function mainPlayer() {
+    return document.getElementById("movie_player") || document.querySelector(".html5-video-player");
+  }
+
+  function attach() {
+    const p = mainPlayer();
+    if (!p || O.el.parentNode === p) return;
+    p.appendChild(O.el);
+    O.ro.disconnect();
+    O.ro.observe(p);
+  }
+
+  function syncOverlay(s, on) {
+    const caption = s.caption && (s.captionTop || s.captionBottom);
+    if (!on || (!caption && s.sticker === "none")) {
+      if (O.el) {
+        O.el.remove();
+        O.ro.disconnect();
+        clearInterval(O.timer);
+        O.timer = 0;
+      }
+      return;
+    }
+    if (!O.el) {
+      O.el = node("div", "kz-overlay");
+      O.top = node("div", "kz-cap kz-cap-top", O.el);
+      O.bottom = node("div", "kz-cap kz-cap-bottom", O.el);
+      O.sticker = node("img", "kz-sticker", O.el);
+      O.sticker.alt = "";
+      O.ro = new ResizeObserver(([entry]) => O.el.style.setProperty("--kz-pw", `${entry.contentRect.width}px`));
+    }
+    O.top.textContent = s.caption ? s.captionTop : "";
+    O.bottom.textContent = s.caption ? s.captionBottom : "";
+    O.sticker.hidden = s.sticker === "none";
+    if (s.sticker !== "none") {
+      const src = stickerUrl(s.sticker, s);
+      if (O.sticker.getAttribute("src") !== src) O.sticker.src = src;
+      O.sticker.dataset.pos = s.stickerPos;
+      O.sticker.dataset.anim = s.stickerAnim;
+      O.sticker.style.setProperty("--kz-stw", `${s.stickerSize}%`);
+    }
+    // YouTube swaps players during navigation; re-attach if ours went away.
+    attach();
+    if (!O.timer) O.timer = setInterval(attach, 1000);
+  }
+
+  return { reaction, screenFx, syncOverlay, mainPlayer };
+})();

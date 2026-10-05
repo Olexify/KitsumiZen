@@ -1,0 +1,98 @@
+/* KitsumiZen meme effects (see meme.js). Reactions live in the pointer layer
+   (.kz-cursor); caption and sticker live in .kz-overlay. */
+
+/* ---------- reaction words: comic pop, float up, fade ---------- */
+.kz-word {
+  position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none;
+  font: 900 var(--fs, 40px)/1 Impact, Haettenschweiler, "Arial Black", "Franklin Gothic Bold", sans-serif;
+  letter-spacing: .02em; color: var(--c, #ffd400);
+  -webkit-text-stroke: calc(var(--fs, 40px) * .14) #111; paint-order: stroke fill;
+  text-shadow: 0 calc(var(--fs, 40px) * .07) 0 #111, 0 0 calc(var(--fs, 40px) * .4) rgba(0, 0, 0, .35);
+  translate: -50% -50%;
+  animation: kz-word 1.2s cubic-bezier(.2, .9, .3, 1) forwards;
+}
+@keyframes kz-word {
+  0%   { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(.2); opacity: 0; }
+  12%  { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.3); opacity: 1; }
+  24%  { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); }
+  75%  { transform: translate(var(--x), calc(var(--y) - 16px)) rotate(var(--r)) scale(1); opacity: 1; }
+  100% { transform: translate(var(--x), calc(var(--y) - 40px)) rotate(var(--r)) scale(.92); opacity: 0; }
+}
+
+/* emoji burst reuses the particle animation from pointer.css */
+.kz-p-emoji {
+  width: auto; height: auto; font-size: var(--s, 32px); line-height: 1;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  translate: -50% -50%; margin: 0;
+}
+
+/* sticker reaction: bounces in, holds, shrinks away */
+.kz-pop {
+  position: absolute; left: 0; top: 0; width: var(--ps, 120px); height: auto;
+  max-width: none; margin: 0; pointer-events: none; translate: -50% -50%;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .45));
+  animation: kz-pop 1.3s cubic-bezier(.2, .9, .3, 1.2) forwards;
+}
+@keyframes kz-pop {
+  0%   { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(0); }
+  18%  { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.15); }
+  30%  { transform: translate(var(--x), var(--y)) rotate(calc(var(--r) * -1)) scale(1); }
+  80%  { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); opacity: 1; }
+  100% { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(.4); opacity: 0; }
+}
+
+/* ---------- screen effects on the video (YouTube's own element, animated) ---------- */
+.html5-video-player.kz-shake .html5-video-container { animation: kz-shake .45s linear; }
+.html5-video-player.kz-zoom .html5-video-container {
+  transform-origin: var(--kz-zx, 50%) var(--kz-zy, 50%);
+  animation: kz-zoom 1.3s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes kz-shake {
+  0%, 100% { transform: translate(0, 0); }
+  10% { transform: translate(-9px, 5px) rotate(-.8deg); }
+  20% { transform: translate(8px, -6px) rotate(.8deg); }
+  30% { transform: translate(-7px, -4px) rotate(-.5deg); }
+  40% { transform: translate(7px, 6px) rotate(.5deg); }
+  55% { transform: translate(-5px, 3px); }
+  70% { transform: translate(4px, -3px); }
+  85% { transform: translate(-2px, 2px); }
+}
+@keyframes kz-zoom {
+  0%   { transform: scale(1); }
+  12%  { transform: scale(1.6); }
+  80%  { transform: scale(1.6); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- caption + sticker overlay ---------- */
+.kz-overlay {
+  position: absolute; inset: 0; z-index: 2147483646; pointer-events: none; overflow: hidden;
+  --kz-capfs: clamp(16px, calc(var(--kz-pw, 960px) * .062), 120px);
+}
+.kz-cap {
+  position: absolute; left: 3%; right: 3%; text-align: center; text-transform: uppercase;
+  font: 900 var(--kz-capfs)/1.05 Impact, Haettenschweiler, "Arial Black", "Franklin Gothic Bold", sans-serif;
+  color: #fff; overflow-wrap: anywhere;
+  -webkit-text-stroke: calc(var(--kz-capfs) * .13) #000; paint-order: stroke fill;
+  text-shadow: 0 0 calc(var(--kz-capfs) * .15) rgba(0, 0, 0, .5);
+}
+.kz-cap:empty { display: none; }
+.kz-cap-top { top: 4%; }
+.kz-cap-bottom { bottom: 5%; }
+
+.kz-sticker {
+  position: absolute; width: var(--kz-stw, 18%); height: auto; max-width: none; margin: 0;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .45));
+}
+.kz-sticker[hidden] { display: none; }
+.kz-sticker[data-pos="tl"] { left: 3%; top: 4%; transform-origin: 30% 70%; }
+.kz-sticker[data-pos="tr"] { right: 3%; top: 4%; transform-origin: 70% 70%; }
+.kz-sticker[data-pos="bl"] { left: 3%; bottom: 5%; transform-origin: 30% 90%; }
+.kz-sticker[data-pos="br"] { right: 3%; bottom: 5%; transform-origin: 70% 90%; }
+.kz-sticker[data-anim="bob"] { animation: kz-bob 1.8s ease-in-out infinite; }
+.kz-sticker[data-anim="wiggle"] { animation: kz-wiggle 1s ease-in-out infinite; }
+.kz-sticker[data-anim="pulse"] { animation: kz-pulse 1.2s ease-in-out infinite; }
+.kz-sticker[data-anim="spin"] { transform-origin: 50% 50%; animation: kz-spin 3s linear infinite; }
+@keyframes kz-bob { 50% { transform: translateY(-8%); } }
+@keyframes kz-wiggle { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+@keyframes kz-pulse { 50% { transform: scale(1.08); } }

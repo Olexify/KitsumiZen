@@ -1,9 +1,11 @@
 // KitsumiZen content script. Mirrors settings onto <html> attributes (zen.css does
-// the hiding) and draws the optional custom pointer inside the player element.
+// the hiding), draws the optional custom pointer inside the player element and
+// fires meme effects (meme.js, sounds.js) on click or hotkey.
 (() => {
   const api = globalThis.browser ?? globalThis.chrome;
   const root = document.documentElement;
-  const { DEFAULTS, POINTERS, normalize, pointerLayout, hotkeyOf } = globalThis.KZ;
+  const { DEFAULTS, POINTERS, normalize, pointerLayout, memeFx, hotkeyOf } = globalThis.KZ;
+  const { KZMeme, KZSound } = globalThis;
   const TRAIL_LEN = 9;
   const MAX_PARTICLES = 48;
   let S = normalize();
@@ -32,28 +34,32 @@
     root.style.setProperty("--kz-size", `${S.cursorSize}px`);
     root.style.setProperty("--kz-opacity", S.cursorOpacity / 100);
     syncCursor();
+    KZMeme.syncOverlay(S, zenOn());
   }
   document.addEventListener("fullscreenchange", apply);
 
-  // ---------- custom pointer ----------
+  // ---------- pointer + effect layer ----------
   // box (.kz-cursor, fills the player)
-  //   particles / trail dots
-  //   ptr (.kz-ptr)       translate to the mouse   (JS, every frame)
-  //     flip (.kz-flip)   face left/right          (CSS transition)
-  //       tilt (.kz-tilt) sway with velocity       (JS, every frame)
-  //         anim (.kz-anim) hop / spin             (CSS keyframes)
-  //           shape (.kz-shape) art; shrinks while pressed
-  let box, ptr, flip, tilt, shape, img;
-  let L = null; // current pointerLayout()
+  //   fx (.kz-fx): particles, ripples, reactions (under the pointer)
+  //   pw (.kz-pointer): trail dots + the pointer; hides off-player and when idle
+  //     ptr (.kz-ptr)       translate to the mouse   (JS, every frame)
+  //       flip (.kz-flip)   face left/right          (CSS transition)
+  //         tilt (.kz-tilt) sway with velocity       (JS, every frame)
+  //           anim (.kz-anim) hop / spin             (CSS keyframes)
+  //             shape (.kz-shape) art; shrinks while pressed
+  let box, fx, pw, ptr, flip, tilt, shape, img;
+  let L = null; // current pointerLayout(), or null when only meme effects are on
   let trail = [];
   let active = false, raf = 0, idleTimer = 0, moveTimer = 0;
-  let mx = 0, my = 0, tx = 0, ty = 0, cx = 0, cy = 0, px = 0, py = 0;
+  let mx = 0, my = 0, tx = 0, ty = 0, cx = 0, cy = 0, px = 0, py = 0, w = 0, h = 0;
   let player = null, snap = true;
   let facing = 1, faceAcc = 0, angle = 0, travelled = 0, particles = 0;
 
   function build() {
     box = el("kz-cursor kz-off");
-    ptr = el("kz-ptr", box);
+    fx = el("kz-fx", box);
+    pw = el("kz-pointer", box);
+    ptr = el("kz-ptr", pw);
     flip = el("kz-flip", ptr);
     tilt = el("kz-tilt", flip);
     shape = el("kz-shape", el("kz-anim", tilt));
@@ -72,11 +78,12 @@
 
   function syncCursor() {
     L = zenOn() ? pointerLayout(S) : null;
-    if (L && !active) {
+    const want = !!L || (zenOn() && memeFx(S));
+    if (want && !active) {
       active = true;
       if (!box) build();
       for (const [t, type, fn, cap] of listeners) t.addEventListener(type, fn, cap);
-    } else if (!L && active) {
+    } else if (!want && active) {
       active = false;
       for (const [t, type, fn, cap] of listeners) t.removeEventListener(type, fn, cap);
       cancelAnimationFrame(raf); raf = 0;
@@ -86,8 +93,10 @@
     }
     if (!active) return;
 
+    box.dataset.kind = L ? L.kind : "none";
+    if (!L) { trail.forEach((t) => t.el.remove()); trail = []; return; }
+
     box.dataset.style = S.cursor;
-    box.dataset.kind = L.kind;
     box.dataset.motion = L.motion;
     box.style.setProperty("--kz-psize", `${L.size}px`);
     box.style.setProperty("--kz-hx", L.hot[0]);
@@ -111,7 +120,7 @@
       const k = 1 - (trail.length + 1) / (TRAIL_LEN + 1);
       dot.style.opacity = (0.55 * k).toFixed(3);
       dot.style.scale = (0.25 + 0.75 * k).toFixed(3);
-      box.insertBefore(dot, ptr);
+      pw.insertBefore(dot, ptr);
       trail.push({ el: dot, x: cx, y: cy });
     }
   }
@@ -131,16 +140,21 @@
     flip.style.setProperty("--kz-flip", dir);
   }
 
+  function attachTo(p) {
+    if (box.parentNode !== p) { p.appendChild(box); snap = true; }
+    player = p;
+  }
+
   function onMove(e) {
     if (e.pointerType === "touch") return;
     const p = e.target instanceof Element ? e.target.closest(".html5-video-player") : null;
     if (!p) return hide();
-    if (box.parentNode !== p) { p.appendChild(box); snap = true; }
-    player = p;
+    attachTo(p);
     const dx = e.clientX - mx;
     mx = e.clientX; my = e.clientY;
     if (snap || box.classList.contains("kz-off")) { snap = true; measure(); }
     box.classList.remove("kz-off");
+    if (!L) return;
     wake();
 
     if (L.motion === "face" || L.motion === "hop") {
@@ -160,6 +174,8 @@
     const r = player.getBoundingClientRect();
     tx = mx - r.left;
     ty = my - r.top;
+    w = r.width;
+    h = r.height;
     if (snap) {
       cx = px = tx; cy = py = ty; snap = false;
       trail.forEach((t) => { t.x = tx; t.y = ty; });
@@ -168,7 +184,7 @@
 
   function tick() {
     raf = 0;
-    if (!active || box.classList.contains("kz-off")) return;
+    if (!active || !L || box.classList.contains("kz-off")) return;
     measure();
     const f = L.eased ? 0.22 : 1;
     cx += (tx - cx) * f;
@@ -217,7 +233,7 @@
     p.style.setProperty("--y", `${y.toFixed(1)}px`);
     for (const k in vars) p.style.setProperty(`--${k}`, vars[k]);
     p.addEventListener("animationend", () => { p.remove(); particles--; }, { once: true });
-    box.insertBefore(p, ptr);
+    fx.appendChild(p);
   }
 
   function spawnTrailParticle() {
@@ -240,20 +256,18 @@
     }
   }
 
-  function onDown(e) {
-    if (!player || box.classList.contains("kz-off") || e.button !== 0) return;
-    box.classList.add("kz-down");
+  function clickEffect(x, y) {
     const s = S.cursorSize;
     if (S.clickEffect === "ripple") {
       const r = el("kz-ripple");
-      r.style.setProperty("--x", `${tx}px`);
-      r.style.setProperty("--y", `${ty}px`);
+      r.style.setProperty("--x", `${x}px`);
+      r.style.setProperty("--y", `${y}px`);
       r.addEventListener("animationend", () => r.remove(), { once: true });
-      box.insertBefore(r, ptr);
+      fx.appendChild(r);
     } else if (S.clickEffect === "burst") {
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * Math.PI * 2 + rand(-0.2, 0.2), dist = s * rand(1.1, 1.8);
-        particle("sparkle", tx, ty, {
+        particle("sparkle", x, y, {
           s: `${(s * rand(0.35, 0.55)).toFixed(1)}px`, dx: `${(Math.cos(a) * dist).toFixed(1)}px`,
           dy: `${(Math.sin(a) * dist).toFixed(1)}px`, r: `${rand(-180, 180)}deg`, d: `${rand(0.45, 0.65)}s`,
         }, true);
@@ -261,7 +275,7 @@
     } else if (S.clickEffect === "poof") {
       for (let i = 0; i < 7; i++) {
         const a = (i / 7) * Math.PI * 2, dist = s * rand(0.5, 1);
-        particle("poof", tx, ty, {
+        particle("poof", x, y, {
           s: `${(s * rand(0.9, 1.4)).toFixed(1)}px`, dx: `${(Math.cos(a) * dist).toFixed(1)}px`,
           dy: `${(Math.sin(a) * dist - s * 0.3).toFixed(1)}px`, r: "0deg", d: `${rand(0.5, 0.75)}s`,
           s0: 0.4, s1: 1.5, o0: 0.9,
@@ -269,7 +283,49 @@
       }
     }
   }
+
+  // Reaction + sound + screen effect at (x, y) in the current player.
+  function fireMeme(x, y) {
+    if (S.reaction !== "none") KZMeme.reaction(fx, x, y, w, h, S);
+    KZSound.play(S.sound, S.soundVolume);
+    KZMeme.screenFx(player, x, y, S.screenFx);
+  }
+
+  function onDown(e) {
+    if (!player || box.classList.contains("kz-off") || e.button !== 0) return;
+    measure();
+    if (L) {
+      box.classList.add("kz-down");
+      clickEffect(tx, ty);
+    }
+    if (S.fxOnClick && memeFx(S)) fireMeme(tx, ty);
+  }
   function onUp() { box?.classList.remove("kz-down"); }
+
+  // Meme hotkey: fire at the mouse if it is over the player, else at the player's center.
+  function memeHotkey() {
+    const over = player && box.isConnected && !box.classList.contains("kz-off");
+    const p = over ? player : KZMeme.mainPlayer();
+    if (!p) return;
+    attachTo(p);
+    if (over) measure();
+    else {
+      const r = p.getBoundingClientRect();
+      w = r.width; h = r.height; tx = w / 2; ty = h / 2;
+    }
+    fireMeme(tx, ty);
+  }
+
+  // Optional: stop clicks on the video from reaching YouTube (which would pause it),
+  // so effects can be clicked freely while recording. Controls and links still work.
+  function blockClick(e) {
+    if (!S.lockClicks || !zenOn() || !(e.target instanceof Element)) return;
+    if (!e.target.closest(".html5-video-player")) return;
+    if (e.target.closest(".ytp-chrome-bottom, .ytp-chrome-top, .ytp-popup, .ytp-ad-module, a, button")) return;
+    e.stopPropagation();
+  }
+  window.addEventListener("click", blockClick, true);
+  window.addEventListener("dblclick", blockClick, true);
 
   // ---------- settings ----------
   apply(); // defaults immediately (no flash of UI), then saved values
@@ -285,13 +341,18 @@
     apply();
   });
 
-  // Hotkey (default Alt+Shift+Z) toggles. Capture phase so YouTube can't swallow it.
+  // Hotkeys (capture phase so YouTube can't swallow them):
+  // toggle (default Alt+Shift+Z) and meme effects (default Alt+Shift+X).
   window.addEventListener("keydown", (e) => {
-    if (hotkeyOf(e) === S.hotkey) {
+    const key = hotkeyOf(e);
+    if (key === S.hotkey) {
       e.preventDefault();
       S.enabled = !S.enabled;
       apply();
       Promise.resolve().then(() => api.storage.local.set({ enabled: S.enabled })).catch(() => {});
+    } else if (key === S.fxHotkey && active && zenOn() && memeFx(S)) {
+      e.preventDefault();
+      memeHotkey();
     }
   }, true);
 })();

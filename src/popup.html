@@ -12,6 +12,7 @@
   <nav class="tabs" role="tablist">
     <button type="button" role="tab" data-tab="general">General</button>
     <button type="button" role="tab" data-tab="pointer">Pointer</button>
+    <button type="button" role="tab" data-tab="meme">Meme</button>
   </nav>
 
   <section id="tab-general" role="tabpanel">
@@ -62,7 +63,59 @@
     </label>
   </section>
 
+  <section id="tab-meme" role="tabpanel" hidden>
+    <h2>On click / meme hotkey</h2>
+    <label class="row"><span>Reaction</span>
+      <select id="reaction">
+        <option value="none">None</option><option value="words">Meme words</option>
+        <option value="emoji">Emoji burst</option><option value="stickers">Kitsumi pop-up</option>
+        <option value="mix">Random mix</option>
+      </select>
+    </label>
+    <label class="col" id="wordsRow"><span>Words, one per line</span>
+      <textarea id="reactionWords" rows="4" spellcheck="false"></textarea>
+    </label>
+    <div class="row"><span>Sound</span>
+      <span class="btns">
+        <select id="sound">
+          <option value="none">None</option><option value="random">Random</option>
+          <option value="pop">Pop</option><option value="bonk">Bonk</option><option value="boing">Boing</option>
+          <option value="boom">Boom</option><option value="airhorn">Air horn</option>
+          <option value="whoosh">Ninja whoosh</option><option value="chime">Sparkle chime</option>
+        </select>
+        <button type="button" id="testSound" title="Preview sound">▶</button>
+      </span>
+    </div>
+    <label class="row"><span>Volume</span><input type="range" id="soundVolume" min="0" max="100" step="5"></label>
+    <label class="row"><span>Screen effect</span>
+      <select id="screenFx"><option value="none">None</option><option value="shake">Shake</option><option value="zoom">Dramatic zoom</option></select>
+    </label>
+    <label class="row"><span>Fire on click</span><input type="checkbox" id="fxOnClick"></label>
+    <label class="row"><span>Meme hotkey</span><input type="text" id="fxHotkey" readonly title="Click, then press a combo with Ctrl/Alt"></label>
+    <label class="row"><span>Clicks don't pause video</span><input type="checkbox" id="lockClicks"></label>
+
+    <h2>Caption</h2>
+    <label class="row"><span>Show meme caption</span><input type="checkbox" id="caption"></label>
+    <input type="text" class="wide" id="captionTop" maxlength="120" placeholder="TOP TEXT">
+    <input type="text" class="wide" id="captionBottom" maxlength="120" placeholder="BOTTOM TEXT">
+
+    <h2>Sticker</h2>
+    <div class="grid stickers" id="stickerGrid" role="radiogroup" aria-label="Sticker"></div>
+    <div class="row" id="stickerImageRow"><span>Your sticker</span>
+      <span class="btns"><button type="button" id="uploadSticker">Upload…</button><button type="button" id="removeSticker">Remove</button></span>
+    </div>
+    <input type="file" id="stickerFile" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
+    <label class="row"><span>Position</span>
+      <select id="stickerPos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select>
+    </label>
+    <label class="row"><span>Size</span><input type="range" id="stickerSize" min="5" max="50" step="1"></label>
+    <label class="row"><span>Animation</span>
+      <select id="stickerAnim"><option value="none">None</option><option value="bob">Bob</option><option value="wiggle">Wiggle</option><option value="pulse">Pulse</option><option value="spin">Spin</option></select>
+    </label>
+  </section>
+
   <p class="hint" id="hint" aria-live="polite"></p>
   <script src="defaults.js"></script>
+  <script src="sounds.js"></script>
   <script src="popup.js"></script>
 </body></html>

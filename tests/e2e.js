@@ -9,10 +9,12 @@ const zlib = require("zlib");
 const assert = require("assert");
 
 const EXT = path.resolve(__dirname, "..");
-const MOCK = `<html><body style="margin:0"><div class="html5-video-player" style="position:relative;width:640px;height:360px">
-<video></video><div class="ytp-chrome-bottom"></div><div class="ytp-ce-element"></div>
+const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-video-player" style="position:relative;overflow:hidden;width:640px;height:360px">
+<div class="html5-video-container"><video></video></div><div class="ytp-chrome-bottom"></div><div class="ytp-ce-element"></div>
 <div class="ytp-bezel"></div><div class="ytp-speedmaster-overlay"></div>
-<div class="ytp-caption-window-container"></div></div><div id="below">below</div><div id="masthead-container">m</div></body></html>`;
+<div class="ytp-caption-window-container"></div></div><div id="below">below</div><div id="masthead-container">m</div>
+<script>document.getElementById("movie_player").addEventListener("click", () => { window.clicks = (window.clicks || 0) + 1; });</script>
+</body></html>`;
 
 (async () => {
   // Unpacked extension ids are derived from the folder path.
@@ -36,6 +38,9 @@ const MOCK = `<html><body style="margin:0"><div class="html5-video-player" style
     await set({ enabled: true, cursor: "hidden", hideSeek: true, hideSpeed: true });
 
     const p = await ctx.newPage();
+    const errors = [];
+    p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    p.on("pageerror", (e) => errors.push(String(e)));
     await p.goto("https://www.youtube.com/watch?v=x");
     const shown = (s) => p.$eval(s, (e) => getComputedStyle(e).display !== "none");
     const settle = () => p.waitForTimeout(200);
@@ -188,6 +193,58 @@ const MOCK = `<html><body style="margin:0"><div class="html5-video-player" style
     await set({ cursorImage: "javascript:alert(1)" }); await settle();
     assert.equal(await q(() => document.documentElement.getAttribute("data-kz-cursor")), "hidden", "invalid image rejected, falls back");
 
+    // ---------- meme effects ----------
+    const player = (fn) => q(fn);
+    await set({ cursor: "hidden", reaction: "words", reactionWords: "HELLO KITSUMI\nSECOND", sound: "boom",
+      screenFx: "zoom", fxOnClick: true, clickEffect: "ripple" }); await settle();
+    await p.mouse.move(320, 180); await p.mouse.move(330, 185);
+    await p.mouse.down(); await p.mouse.up();
+    assert.ok(["HELLO KITSUMI", "SECOND"].includes(await q(() => document.querySelector(".kz-word")?.textContent)), "meme word pops on click");
+    assert.equal(await q(() => document.querySelector(".kz-cursor").dataset.kind), "none", "no pointer drawn while Pointer is Hidden");
+    assert.equal(await q(() => document.querySelectorAll(".kz-ripple").length), 0, "pointer click effects need a pointer");
+    assert.ok(await player(() => document.getElementById("movie_player").classList.contains("kz-zoom")), "dramatic zoom starts");
+    assert.equal(await q(() => getComputedStyle(document.querySelector(".html5-video-container")).animationName), "kz-zoom", "zoom animates the video container");
+
+    await set({ reaction: "emoji", screenFx: "shake" }); await settle();
+    await p.mouse.down(); await p.mouse.up();
+    assert.equal(await q(() => document.querySelectorAll(".kz-p-emoji").length), 8, "emoji burst");
+    assert.ok(await player(() => document.getElementById("movie_player").classList.contains("kz-shake")), "screen shake");
+
+    await set({ reaction: "stickers" }); await settle();
+    await p.mouse.down(); await p.mouse.up();
+    await p.waitForFunction(() => document.querySelector(".kz-pop")?.complete);
+    assert.ok(await q(() => { const i = document.querySelector(".kz-pop"); return i.naturalWidth > 0 && /\/stickers\/.+\.svg$/.test(i.src); }), "Kitsumi pop-up sticker loads");
+
+    await set({ fxOnClick: false, reaction: "words", screenFx: "none" }); await settle();
+    await p.waitForFunction(() => !document.querySelector(".kz-word, .kz-pop, .kz-p"), null, { timeout: 3000 });
+    await p.mouse.move(700, 500);
+    await p.keyboard.press("Alt+Shift+KeyX");
+    assert.ok(await q(() => !!document.querySelector(".kz-word")), "meme hotkey fires with the mouse off the player");
+    await p.mouse.move(300, 200); await p.mouse.down(); await p.mouse.up();
+    assert.equal(await q(() => document.querySelectorAll(".kz-word").length), 1, "click does nothing when Fire on click is off");
+
+    const clicks = () => p.evaluate(() => window.clicks || 0);
+    const c0 = await clicks();
+    await p.mouse.click(300, 200);
+    assert.equal(await clicks(), c0 + 1, "clicks reach the player by default");
+    await set({ lockClicks: true }); await settle();
+    await p.mouse.click(300, 200);
+    assert.equal(await clicks(), c0 + 1, "Clicks don't pause video blocks clicks on the player");
+    await set({ lockClicks: false, reaction: "none", sound: "none" }); await settle();
+    assert.equal(await p.$(".kz-cursor"), null, "effect layer removed when nothing needs it");
+
+    await set({ caption: true, captionTop: "when kitsumi", captionBottom: "does it for you", sticker: "kitsumi-wave", stickerPos: "tl" }); await settle();
+    assert.equal(await q(() => document.querySelector("#movie_player .kz-cap-top").textContent), "when kitsumi", "caption top text");
+    assert.equal(await q(() => getComputedStyle(document.querySelector(".kz-cap-bottom")).textTransform), "uppercase", "caption styled as meme text");
+    await p.waitForFunction(() => document.querySelector(".kz-sticker")?.complete);
+    const st = await q(() => { const i = document.querySelector(".kz-sticker"), r = i.getBoundingClientRect(); return { w: i.naturalWidth, left: r.left, width: r.width, pos: i.dataset.pos }; });
+    assert.ok(st.w > 0 && st.pos === "tl" && st.left < 40 && Math.abs(st.width - 640 * 0.18) < 2, "sticker loads in the top-left at 18% width");
+    await set({ enabled: false }); await settle();
+    assert.equal(await p.$(".kz-overlay"), null, "overlay hidden when zen is off");
+    await set({ enabled: true, caption: false, sticker: "none" }); await settle();
+    assert.equal(await p.$(".kz-overlay"), null, "overlay removed when caption and sticker are off");
+    assert.deepEqual(errors, [], "no errors in the page console");
+
     // ---------- popup UI ----------
     await pop.reload();
     await pop.click('.tabs button[data-tab="pointer"]');
@@ -202,6 +259,19 @@ const MOCK = `<html><body style="margin:0"><div class="html5-video-player" style
     assert.deepEqual(dims, [256, 128], "uploaded image is scaled down to 256px");
     await pop.selectOption("#particles", "petals");
     await until(async () => (await stored("particles")) === "petals", "trail select saves");
+
+    await pop.click('.tabs button[data-tab="meme"]');
+    await pop.selectOption("#reaction", "mix");
+    assert.equal(await pop.isVisible("#reactionWords"), true, "word list shown for word reactions");
+    await pop.fill("#reactionWords", "TRY KITSUMI\nSO GOOD");
+    await until(async () => (await stored("reactionWords")) === "TRY KITSUMI\nSO GOOD", "word list saves");
+    await pop.click('#stickerGrid .tile[title="POW!"]');
+    await until(async () => (await stored("sticker")) === "pow", "sticker picker saves");
+    await pop.fill("#captionTop", "top text");
+    await until(async () => (await stored("captionTop")) === "top text", "caption saves");
+    assert.deepEqual(await pop.evaluate(() => KZSound.NAMES.map((n) => KZSound.play(n, 5))),
+      ["pop", "bonk", "boing", "boom", "airhorn", "whoosh", "chime"], "every sound synthesizes without errors");
+    await pop.click("#testSound");
 
     console.log("e2e: all checks passed");
   } finally {

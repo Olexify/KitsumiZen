@@ -25,6 +25,24 @@ globalThis.KZ = (() => {
     custom: { label: "Your image", img: "", scale: 2.2, motion: "none" },
   };
 
+  // Built-in stickers (original art in /stickers). "kitsumi-*" also pop up as click reactions.
+  const STICKERS = {
+    "kitsumi-wave": { label: "Hi!", img: "stickers/kitsumi-wave.svg" },
+    "kitsumi-love": { label: "Love", img: "stickers/kitsumi-love.svg" },
+    "kitsumi-lol": { label: "LOL", img: "stickers/kitsumi-lol.svg" },
+    "kitsumi-shock": { label: "Shock", img: "stickers/kitsumi-shock.svg" },
+    "kitsumi-cool": { label: "Cool", img: "stickers/kitsumi-cool.svg" },
+    pow: { label: "POW!", img: "stickers/pow.svg" },
+    wow: { label: "WOW!", img: "stickers/wow.svg" },
+    custom: { label: "Your image", img: "" },
+  };
+  const REACTION_STICKERS = Object.keys(STICKERS).filter((k) => STICKERS[k].img);
+
+  // Default meme reactions; users can replace them (e.g. with their own brand lines).
+  const WORDS = ["BONK!", "W", "SHEESH", "+1000 AURA", "NANI?!", "SUGOI!", "LET HIM COOK", "GG EZ",
+    "OOF", "BRUH", "SKILL ISSUE", "NO WAY", "KAWAII~", "UwU", "POG", "BASED", "SO TRUE", "CRAZY"];
+  const SOUNDS = ["random", "pop", "bonk", "boing", "boom", "airhorn", "whoosh", "chime"];
+
   const DEFAULTS = {
     enabled: true,
     scope: "always", // always | fullscreen
@@ -43,12 +61,31 @@ globalThis.KZ = (() => {
     particles: "none", // none | sparkles | petals | hearts
     clickEffect: "ripple", // none | ripple | burst | poof
     idleHide: 0, // seconds until the custom pointer fades; 0 = never
+
+    // Meme tab: effects fired on click and/or the meme hotkey
+    reaction: "none", // none | words | emoji | stickers | mix
+    reactionWords: WORDS.join("\n"),
+    sound: "none", // none | one of SOUNDS
+    soundVolume: 60,
+    screenFx: "none", // none | shake | zoom
+    fxOnClick: true,
+    fxHotkey: "Alt+Shift+KeyX",
+    lockClicks: false, // stop clicks on the video from pausing it
+    caption: false, // classic top/bottom meme caption over the video
+    captionTop: "",
+    captionBottom: "",
+    sticker: "none", // none | key of STICKERS, shown in a corner of the player
+    stickerImage: "", // data: URL for the "custom" sticker
+    stickerPos: "br", // tl | tr | bl | br
+    stickerSize: 18, // % of player width
+    stickerAnim: "bob", // none | bob | wiggle | pulse | spin
   };
 
   const CURSORS = ["hidden", "system", ...Object.keys(POINTERS)];
   const MOTIONS = ["auto", "none", "face", "hop", "spin", "sway"];
   const PARTICLES = ["none", "sparkles", "petals", "hearts"];
   const CLICKS = ["none", "ripple", "burst", "poof"];
+  const text = (v, max, d = "") => (typeof v === "string" ? v.slice(0, max) : d);
   const IMAGE_RE = /^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/]+=*$/;
   const MAX_IMAGE = 3_000_000; // characters of data: URL (~2.2 MB file)
   const HOTKEY_RE = /^(?:(?:Ctrl|Alt|Shift|Meta)\+)+(?:Key[A-Z]|Digit\d|F\d{1,2})$/;
@@ -86,8 +123,34 @@ globalThis.KZ = (() => {
     s.clickEffect = oneOf(s.clickEffect, CLICKS, DEFAULTS.clickEffect);
     s.idleHide = clamp(s.idleHide, 0, 10, DEFAULTS.idleHide);
     delete s.ripple;
+
+    s.reaction = oneOf(s.reaction, ["none", "words", "emoji", "stickers", "mix"], DEFAULTS.reaction);
+    s.reactionWords = text(s.reactionWords, 2000, DEFAULTS.reactionWords);
+    s.sound = oneOf(s.sound, ["none", ...SOUNDS], DEFAULTS.sound);
+    s.soundVolume = clamp(s.soundVolume, 0, 100, DEFAULTS.soundVolume);
+    s.screenFx = oneOf(s.screenFx, ["none", "shake", "zoom"], DEFAULTS.screenFx);
+    for (const k of ["fxOnClick"]) s[k] = s[k] !== false;
+    for (const k of ["lockClicks", "caption"]) s[k] = s[k] === true;
+    if (!validHotkey(s.fxHotkey)) s.fxHotkey = DEFAULTS.fxHotkey;
+    s.captionTop = text(s.captionTop, 120);
+    s.captionBottom = text(s.captionBottom, 120);
+    if (!validImage(s.stickerImage)) s.stickerImage = "";
+    s.sticker = oneOf(s.sticker, ["none", ...Object.keys(STICKERS)], DEFAULTS.sticker);
+    if (s.sticker === "custom" && !s.stickerImage) s.sticker = "none";
+    s.stickerPos = oneOf(s.stickerPos, ["tl", "tr", "bl", "br"], DEFAULTS.stickerPos);
+    s.stickerSize = clamp(s.stickerSize, 5, 50, DEFAULTS.stickerSize);
+    s.stickerAnim = oneOf(s.stickerAnim, ["none", "bob", "wiggle", "pulse", "spin"], DEFAULTS.stickerAnim);
     return s;
   }
+
+  // The reaction word list: non-empty lines, trimmed, at most 50 words of 40 chars.
+  function reactionWords(s) {
+    const list = s.reactionWords.split("\n").map((w) => w.trim().slice(0, 40)).filter(Boolean).slice(0, 50);
+    return list.length ? list : WORDS;
+  }
+
+  // Meme effects that fire on click / hotkey (caption and sticker are separate overlays).
+  const memeFx = (s) => s.reaction !== "none" || s.sound !== "none" || s.screenFx !== "none";
 
   // Layout for a pointer: box size, hot spot, effective motion and facing.
   function pointerLayout(s) {
@@ -104,5 +167,8 @@ globalThis.KZ = (() => {
     };
   }
 
-  return { POINTERS, DEFAULTS, CURSORS, MOTIONS, PARTICLES, CLICKS, normalize, pointerLayout, hotkeyOf, validHotkey, validImage };
+  return {
+    POINTERS, STICKERS, REACTION_STICKERS, DEFAULTS, CURSORS, MOTIONS, PARTICLES, CLICKS, SOUNDS,
+    normalize, pointerLayout, reactionWords, memeFx, hotkeyOf, validHotkey, validImage,
+  };
 })();

@@ -2,14 +2,20 @@
    these rules for its previews. Layout vars are set on .kz-cursor by JS:
    --kz-psize (box size), --kz-hx / --kz-hy (hot spot, 0..1). */
 
+/* .kz-cursor holds effects; .kz-pointer holds the pointer itself, which is the only
+   part that hides off-player, fades when idle and follows the Opacity setting. */
 .kz-cursor {
   position: absolute; inset: 0; z-index: 2147483647;
   pointer-events: none; overflow: hidden;
+}
+.kz-fx { position: absolute; inset: 0; }
+.kz-pointer {
+  position: absolute; inset: 0;
   opacity: var(--kz-opacity, 1); transition: opacity .35s ease;
 }
-.kz-cursor.kz-off { display: none; }
-.kz-cursor.kz-idle { opacity: 0; }
-.kz-cursor.kz-idle * { animation-play-state: paused !important; }
+.kz-off .kz-pointer, .kz-cursor[data-kind="none"] .kz-pointer { display: none; }
+.kz-idle .kz-pointer { opacity: 0; }
+.kz-idle .kz-pointer * { animation-play-state: paused !important; }
 
 .kz-ptr {
   position: absolute; left: 0; top: 0; will-change: transform;
