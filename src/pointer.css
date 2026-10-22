@@ -8,6 +8,15 @@
   position: absolute; inset: 0; z-index: 2147483647;
   pointer-events: none; overflow: hidden;
 }
+/* page mode (all of YouTube / every website): fixed to the viewport */
+.kz-cursor.kz-page { position: fixed; }
+
+/* the real cursor is hidden wherever a non-system pointer applies */
+html[data-kz-hidecursor="player"] .html5-video-player,
+html[data-kz-hidecursor="player"] .html5-video-player *,
+html[data-kz-hidecursor="page"],
+html[data-kz-hidecursor="page"] * { cursor: none !important; }
+
 .kz-fx { position: absolute; inset: 0; }
 .kz-pointer {
   position: absolute; inset: 0;

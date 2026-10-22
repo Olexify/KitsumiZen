@@ -15,6 +15,11 @@ globalThis.KZ = (() => {
     arrow: { label: "Arrow", hot: [0.125, 0.09] },
     trail: { label: "Comet" },
     kitsumi: { label: "Kitsumi", img: "pointers/kitsumi.svg", scale: 2.4, motion: "hop", faces: -1 },
+    "kitsumi-head": { label: "Face", img: "pointers/kitsumi-head.svg", scale: 1.9, motion: "sway" },
+    "kitsumi-wink": { label: "Wink", img: "pointers/kitsumi-wink.svg", scale: 1.9, motion: "hop", faces: 1 },
+    "kitsumi-tail": { label: "Fox tail", img: "pointers/kitsumi-tail.svg", scale: 1.9, motion: "sway", hot: [0.08, 0.08] },
+    kanzashi: { label: "Kanzashi", img: "pointers/kanzashi.svg", scale: 1.8, motion: "sway", hot: [0.5, 0.31] },
+    sakura: { label: "Sakura", img: "pointers/sakura.svg", scale: 1.5, motion: "spin" },
     pony: { label: "Pony racer", img: "pointers/pony.svg", scale: 2.4, motion: "hop", faces: 1 },
     ninjafox: { label: "Ninja fox", img: "pointers/ninja-fox.svg", scale: 2.1, motion: "hop", faces: -1 },
     shuriken: { label: "Shuriken", img: "pointers/shuriken.svg", scale: 1.5, motion: "spin" },
@@ -32,6 +37,7 @@ globalThis.KZ = (() => {
     "kitsumi-lol": { label: "LOL", img: "stickers/kitsumi-lol.svg" },
     "kitsumi-shock": { label: "Shock", img: "stickers/kitsumi-shock.svg" },
     "kitsumi-cool": { label: "Cool", img: "stickers/kitsumi-cool.svg" },
+    "kitsumi-wink": { label: "Wink", img: "stickers/kitsumi-wink.svg" },
     pow: { label: "POW!", img: "stickers/pow.svg" },
     wow: { label: "WOW!", img: "stickers/wow.svg" },
     custom: { label: "Your image", img: "" },
@@ -51,7 +57,8 @@ globalThis.KZ = (() => {
     hideSpeed: true,
     hideCaptions: false,
     hidePage: false, // hide masthead, sidebar, comments, etc. (best effort)
-    cursor: "hidden", // hidden | system | any key of POINTERS
+    cursor: "system", // system | hidden | any key of POINTERS
+    pointerArea: "player", // player | youtube | everywhere (needs the optional all-sites permission)
     cursorColor: "#ffffff",
     cursorSize: 22,
     cursorOpacity: 100, // percent
@@ -74,14 +81,18 @@ globalThis.KZ = (() => {
     caption: false, // classic top/bottom meme caption over the video
     captionTop: "",
     captionBottom: "",
-    sticker: "none", // none | key of STICKERS, shown in a corner of the player
+    sticker: "none", // none | random | key of STICKERS, shown in a corner of the player
+    stickerShow: "always", // always | hotkey (pops in for stickerTime seconds)
+    stickerHotkey: "Alt+Shift+KeyS", // always: show / hide; hotkey: pop in. Random picks a new one.
+    stickerTime: 3, // seconds visible in hotkey mode
+    stickerEvery: 10, // seconds between changes for Random in always mode; 0 = keep
     stickerImage: "", // data: URL for the "custom" sticker
     stickerPos: "br", // tl | tr | bl | br
     stickerSize: 18, // % of player width
     stickerAnim: "bob", // none | bob | wiggle | pulse | spin
   };
 
-  const CURSORS = ["hidden", "system", ...Object.keys(POINTERS)];
+  const CURSORS = ["system", "hidden", ...Object.keys(POINTERS)];
   const MOTIONS = ["auto", "none", "face", "hop", "spin", "sway"];
   const PARTICLES = ["none", "sparkles", "petals", "hearts"];
   const CLICKS = ["none", "ripple", "burst", "poof"];
@@ -135,7 +146,12 @@ globalThis.KZ = (() => {
     s.captionTop = text(s.captionTop, 120);
     s.captionBottom = text(s.captionBottom, 120);
     if (!validImage(s.stickerImage)) s.stickerImage = "";
-    s.sticker = oneOf(s.sticker, ["none", ...Object.keys(STICKERS)], DEFAULTS.sticker);
+    s.sticker = oneOf(s.sticker, ["none", "random", ...Object.keys(STICKERS)], DEFAULTS.sticker);
+    s.stickerShow = oneOf(s.stickerShow, ["always", "hotkey"], DEFAULTS.stickerShow);
+    if (!validHotkey(s.stickerHotkey)) s.stickerHotkey = DEFAULTS.stickerHotkey;
+    s.stickerTime = clamp(s.stickerTime, 1, 15, DEFAULTS.stickerTime);
+    s.stickerEvery = clamp(s.stickerEvery, 0, 120, DEFAULTS.stickerEvery);
+    s.pointerArea = oneOf(s.pointerArea, ["player", "youtube", "everywhere"], DEFAULTS.pointerArea);
     if (s.sticker === "custom" && !s.stickerImage) s.sticker = "none";
     s.stickerPos = oneOf(s.stickerPos, ["tl", "tr", "bl", "br"], DEFAULTS.stickerPos);
     s.stickerSize = clamp(s.stickerSize, 5, 50, DEFAULTS.stickerSize);

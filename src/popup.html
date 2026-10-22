@@ -28,6 +28,12 @@
   </section>
 
   <section id="tab-pointer" role="tabpanel" hidden>
+    <label class="row"><span>Show pointer on</span>
+      <select id="pointerArea">
+        <option value="player">YouTube player</option><option value="youtube">All of YouTube</option>
+        <option value="everywhere">Every website</option>
+      </select>
+    </label>
     <div class="grid" id="grid" role="radiogroup" aria-label="Pointer"></div>
     <div class="row" id="imageRow"><span>Your image</span>
       <span class="btns"><button type="button" id="upload">Upload…</button><button type="button" id="removeImage">Remove</button></span>
@@ -68,7 +74,7 @@
     <label class="row"><span>Reaction</span>
       <select id="reaction">
         <option value="none">None</option><option value="words">Meme words</option>
-        <option value="emoji">Emoji burst</option><option value="stickers">Kitsumi pop-up</option>
+        <option value="emoji">Emoji burst</option><option value="stickers">Sticker at cursor</option>
         <option value="mix">Random mix</option>
       </select>
     </label>
@@ -105,6 +111,16 @@
       <span class="btns"><button type="button" id="uploadSticker">Upload…</button><button type="button" id="removeSticker">Remove</button></span>
     </div>
     <input type="file" id="stickerFile" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
+    <label class="row"><span>Show</span>
+      <select id="stickerShow"><option value="always">Always</option><option value="hotkey">On hotkey (pops in)</option></select>
+    </label>
+    <label class="row"><span>Sticker hotkey</span><input type="text" id="stickerHotkey" readonly title="Click, then press a combo with Ctrl/Alt"></label>
+    <label class="row" id="stickerTimeRow"><span>Pop-in time</span>
+      <select id="stickerTime"><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option></select>
+    </label>
+    <label class="row" id="stickerEveryRow"><span>Random changes every</span>
+      <select id="stickerEvery"><option value="0">Never</option><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option></select>
+    </label>
     <label class="row"><span>Position</span>
       <select id="stickerPos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select>
     </label>

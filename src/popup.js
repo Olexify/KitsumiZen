@@ -32,7 +32,8 @@ showTab($(`tab-${startTab}`) ? startTab : "general");
 const SIMPLE = ["enabled", "scope", "hideSeek", "hideSpeed", "hideCaptions", "hidePage",
   "cursorColor", "cursorSize", "cursorOpacity", "customHotspot", "motion", "particles", "clickEffect", "idleHide",
   "reaction", "reactionWords", "sound", "soundVolume", "screenFx", "fxOnClick", "lockClicks",
-  "caption", "captionTop", "captionBottom", "stickerPos", "stickerSize", "stickerAnim"];
+  "caption", "captionTop", "captionBottom", "stickerPos", "stickerSize", "stickerAnim",
+  "stickerShow", "stickerTime", "stickerEvery"];
 for (const key of SIMPLE) {
   const el = $(key);
   const type = typeof DEFAULTS[key];
@@ -116,18 +117,18 @@ function renderTiles() {
 // ---------- sticker picker ----------
 const stickerGrid = $("stickerGrid");
 const stickerTiles = new Map();
-for (const key of ["none", ...Object.keys(STICKERS)]) {
-  const label = key === "none" ? "None" : STICKERS[key].label;
+for (const key of ["none", "random", ...Object.keys(STICKERS)]) {
+  const label = key === "none" ? "None" : key === "random" ? "Random" : STICKERS[key].label;
   const { tile: t, stage } = tile(stickerGrid, label, () => {
     if (key === "custom" && !S.stickerImage) return startUpload("sticker");
     save({ sticker: key });
   });
-  if (key === "none") div("icon", stage).textContent = "⊘";
+  if (key === "none" || key === "random") div("icon", stage).textContent = key === "none" ? "⊘" : "🎲";
   const img = document.createElement("img");
   img.className = "sticker";
   img.alt = "";
-  if (key !== "none" && key !== "custom") img.src = `../${STICKERS[key].img}`;
-  if (key !== "none") stage.appendChild(img);
+  if (STICKERS[key]?.img) img.src = `../${STICKERS[key].img}`;
+  if (STICKERS[key]) stage.appendChild(img);
   if (key === "custom") div("icon", stage).textContent = "+";
   stickerTiles.set(key, { tile: t, img, stage });
 }
@@ -210,17 +211,51 @@ $("testSound").addEventListener("click", () =>
 
 // ---------- hotkey recorders: click the field, press a combo with Ctrl/Alt/Cmd ----------
 const pretty = (h) => h.replace(/Key([A-Z])$/, "$1").replace(/Digit(\d)$/, "$1");
-for (const key of ["hotkey", "fxHotkey"]) {
+const HOTKEYS = ["hotkey", "fxHotkey", "stickerHotkey"];
+for (const key of HOTKEYS) {
   $(key).addEventListener("keydown", (e) => {
     if (e.key === "Tab") return;
     e.preventDefault();
     const h = hotkeyOf(e);
     if (!h || !validHotkey(h)) return flash("Include Ctrl, Alt or Cmd, plus a letter, digit or F-key.");
-    const other = key === "hotkey" ? S.fxHotkey : S.hotkey;
-    if (h === other) return flash("That combo is already used by the other hotkey.");
+    if (HOTKEYS.some((k) => k !== key && S[k] === h)) return flash("That combo is already used by another hotkey.");
     save({ [key]: h });
   });
 }
+
+// ---------- pointer area: "every website" needs the optional all-sites permission ----------
+const EVERYWHERE = {
+  id: "kz-everywhere",
+  matches: ["<all_urls>"],
+  excludeMatches: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
+  js: ["src/defaults.js", "src/sounds.js", "src/meme.js", "src/content.js"],
+  css: ["src/pointer.css"],
+  runAt: "document_start",
+  allFrames: true,
+};
+async function registerEverywhere() {
+  const have = await api.scripting.getRegisteredContentScripts({ ids: [EVERYWHERE.id] });
+  if (!have.length) await api.scripting.registerContentScripts([EVERYWHERE]);
+}
+async function unregisterEverywhere() {
+  try { await api.scripting.unregisterContentScripts({ ids: [EVERYWHERE.id] }); } catch (_) { /* not registered */ }
+}
+$("pointerArea").addEventListener("change", (e) => {
+  const area = e.target.value;
+  if (area !== "everywhere") {
+    unregisterEverywhere().finally(() => save({ pointerArea: area }));
+    return;
+  }
+  // permissions.request must run directly in the user's gesture, before any await.
+  api.permissions.request({ origins: ["<all_urls>"] })
+    .then(async (ok) => {
+      if (!ok) throw new Error("Allow access to all sites to show the pointer everywhere.");
+      await registerEverywhere();
+      await save({ pointerArea: area });
+      flash("Pointer on every website. Reload open tabs to see it.");
+    })
+    .catch((err) => { flash(err.message || String(err)); render(); });
+});
 
 // ---------- render ----------
 function showShortcut() {
@@ -248,6 +283,10 @@ function render() {
   }
   $("hotkey").value = pretty(S.hotkey);
   $("fxHotkey").value = pretty(S.fxHotkey);
+  $("stickerHotkey").value = pretty(S.stickerHotkey);
+  $("pointerArea").value = S.pointerArea;
+  $("stickerTimeRow").hidden = S.stickerShow !== "hotkey";
+  $("stickerEveryRow").hidden = !(S.sticker === "random" && S.stickerShow === "always");
   $("removeImage").hidden = !S.cursorImage;
   $("hotspotRow").hidden = S.cursor !== "custom";
   $("removeSticker").hidden = !S.stickerImage;

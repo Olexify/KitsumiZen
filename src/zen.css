@@ -56,11 +56,6 @@ html[data-kitsumizen] .ytp-ce-shadow {
   pointer-events: none !important;
 }
 
-/* No mouse cursor sitting on the footage */
-html[data-kitsumizen]:not([data-kz-cursor="system"]) .html5-video-player,
-html[data-kitsumizen]:not([data-kz-cursor="system"]) .html5-video-player * {
-  cursor: none !important;
-}
 
 /* Optional: "+5 seconds" / volume / speed-change flashes and double-tap seek UI */
 html[data-kitsumizen][data-kz-seek] .ytp-bezel,

@@ -20,21 +20,34 @@
   };
   const rand = (a, b) => a + Math.random() * (b - a);
 
+  // This script also runs on other sites when the pointer area is "every website";
+  // there it only draws the pointer.
+  const isYouTube = /(^|\.)youtube(-nocookie)?\.com$/.test(location.hostname);
+
   // Zen applies when enabled, and (in "fullscreen" scope) only while fullscreen.
-  const zenOn = () => S.enabled && (S.scope === "always" || !!document.fullscreenElement);
+  const zenOn = () => isYouTube && S.enabled && (S.scope === "always" || !!document.fullscreenElement);
+  // The pointer swap is independent of zen: it applies wherever its area reaches.
+  const pointerHere = () => isYouTube || S.pointerArea === "everywhere";
+  const pageMode = () => S.pointerArea !== "player";
 
   function apply() {
-    flag("data-kitsumizen", zenOn());
-    flag("data-kz-seek", S.hideSeek);
-    flag("data-kz-speed", S.hideSpeed);
-    flag("data-kz-captions", S.hideCaptions);
-    flag("data-kz-page", S.hidePage);
-    root.setAttribute("data-kz-cursor", S.cursor);
-    root.style.setProperty("--kz-color", S.cursorColor);
-    root.style.setProperty("--kz-size", `${S.cursorSize}px`);
-    root.style.setProperty("--kz-opacity", S.cursorOpacity / 100);
+    if (isYouTube) {
+      flag("data-kitsumizen", zenOn());
+      flag("data-kz-seek", S.hideSeek);
+      flag("data-kz-speed", S.hideSpeed);
+      flag("data-kz-captions", S.hideCaptions);
+      flag("data-kz-page", S.hidePage);
+    }
+    // Hide the real cursor (over the player, or the whole page) for any non-system pointer.
+    if (pointerHere() && S.cursor !== "system") root.setAttribute("data-kz-hidecursor", pageMode() ? "page" : "player");
+    else root.removeAttribute("data-kz-hidecursor");
+    if (pointerHere()) {
+      root.style.setProperty("--kz-color", S.cursorColor);
+      root.style.setProperty("--kz-size", `${S.cursorSize}px`);
+      root.style.setProperty("--kz-opacity", S.cursorOpacity / 100);
+    }
     syncCursor();
-    KZMeme.syncOverlay(S, zenOn());
+    if (isYouTube) KZMeme.syncOverlay(S, zenOn());
   }
   document.addEventListener("fullscreenchange", apply);
 
@@ -52,7 +65,9 @@
   let trail = [];
   let active = false, raf = 0, idleTimer = 0, moveTimer = 0;
   let mx = 0, my = 0, tx = 0, ty = 0, cx = 0, cy = 0, px = 0, py = 0, w = 0, h = 0;
-  let player = null, snap = true;
+  let host = null; // element the layer is attached to: the player, or the page in page mode
+  let player = null; // player under the mouse (target of meme effects)
+  let snap = true;
   let facing = 1, faceAcc = 0, angle = 0, travelled = 0, particles = 0;
 
   function build() {
@@ -77,7 +92,7 @@
   ];
 
   function syncCursor() {
-    L = zenOn() ? pointerLayout(S) : null;
+    L = pointerHere() ? pointerLayout(S) : null;
     const want = !!L || (zenOn() && memeFx(S));
     if (want && !active) {
       active = true;
@@ -94,6 +109,7 @@
     if (!active) return;
 
     box.dataset.kind = L ? L.kind : "none";
+    box.classList.toggle("kz-page", pageMode());
     if (!L) { trail.forEach((t) => t.el.remove()); trail = []; return; }
 
     box.dataset.style = S.cursor;
@@ -140,16 +156,25 @@
     flip.style.setProperty("--kz-flip", dir);
   }
 
-  function attachTo(p) {
-    if (box.parentNode !== p) { p.appendChild(box); snap = true; }
-    player = p;
+  // In page mode the layer is fixed to the viewport; in fullscreen it must live inside
+  // the fullscreen element to be visible.
+  function pageHost() {
+    const fs = document.fullscreenElement;
+    return fs && !(fs instanceof HTMLVideoElement) ? fs : root;
+  }
+
+  function attachTo(el) {
+    if (box.parentNode !== el) { el.appendChild(box); snap = true; }
+    host = el;
   }
 
   function onMove(e) {
     if (e.pointerType === "touch") return;
     const p = e.target instanceof Element ? e.target.closest(".html5-video-player") : null;
-    if (!p) return hide();
-    attachTo(p);
+    player = p;
+    if (pageMode()) attachTo(pageHost());
+    else if (p) attachTo(p);
+    else return hide();
     const dx = e.clientX - mx;
     mx = e.clientX; my = e.clientY;
     if (snap || box.classList.contains("kz-off")) { snap = true; measure(); }
@@ -171,7 +196,9 @@
 
   // Player-relative target position; measured once per frame, not per event.
   function measure() {
-    const r = player.getBoundingClientRect();
+    const r = box.classList.contains("kz-page")
+      ? { left: 0, top: 0, width: innerWidth, height: innerHeight }
+      : host.getBoundingClientRect();
     tx = mx - r.left;
     ty = my - r.top;
     w = r.width;
@@ -284,36 +311,40 @@
     }
   }
 
-  // Reaction + sound + screen effect at (x, y) in the current player.
-  function fireMeme(x, y) {
+  // Reaction + sound + screen effect at (x, y) in layer coordinates, aimed at player `p`.
+  function fireMeme(p, x, y) {
     if (S.reaction !== "none") KZMeme.reaction(fx, x, y, w, h, S);
     KZSound.play(S.sound, S.soundVolume);
-    KZMeme.screenFx(player, x, y, S.screenFx);
+    const r = p.getBoundingClientRect();
+    const off = box.classList.contains("kz-page") ? r : { left: 0, top: 0 };
+    KZMeme.screenFx(p, x - off.left, y - off.top, S.screenFx);
   }
 
   function onDown(e) {
-    if (!player || box.classList.contains("kz-off") || e.button !== 0) return;
+    if (!host || box.classList.contains("kz-off") || e.button !== 0) return;
     measure();
     if (L) {
       box.classList.add("kz-down");
       clickEffect(tx, ty);
     }
-    if (S.fxOnClick && memeFx(S)) fireMeme(tx, ty);
+    if (player && zenOn() && S.fxOnClick && memeFx(S)) fireMeme(player, tx, ty);
   }
   function onUp() { box?.classList.remove("kz-down"); }
 
   // Meme hotkey: fire at the mouse if it is over the player, else at the player's center.
   function memeHotkey() {
-    const over = player && box.isConnected && !box.classList.contains("kz-off");
+    const over = player?.isConnected && box.isConnected && !box.classList.contains("kz-off");
     const p = over ? player : KZMeme.mainPlayer();
     if (!p) return;
-    attachTo(p);
+    attachTo(pageMode() ? pageHost() : p);
     if (over) measure();
     else {
       const r = p.getBoundingClientRect();
-      w = r.width; h = r.height; tx = w / 2; ty = h / 2;
+      const page = box.classList.contains("kz-page");
+      w = page ? innerWidth : r.width; h = page ? innerHeight : r.height;
+      tx = (page ? r.left : 0) + r.width / 2; ty = (page ? r.top : 0) + r.height / 2;
     }
-    fireMeme(tx, ty);
+    fireMeme(p, tx, ty);
   }
 
   // Optional: stop clicks on the video from reaching YouTube (which would pause it),
@@ -345,6 +376,7 @@
   // toggle (default Alt+Shift+Z) and meme effects (default Alt+Shift+X).
   window.addEventListener("keydown", (e) => {
     const key = hotkeyOf(e);
+    if (!isYouTube) return;
     if (key === S.hotkey) {
       e.preventDefault();
       S.enabled = !S.enabled;
@@ -353,6 +385,9 @@
     } else if (key === S.fxHotkey && active && zenOn() && memeFx(S)) {
       e.preventDefault();
       memeHotkey();
+    } else if (key === S.stickerHotkey && zenOn() && S.sticker !== "none") {
+      e.preventDefault();
+      KZMeme.stickerHotkey(S);
     }
   }, true);
 })();

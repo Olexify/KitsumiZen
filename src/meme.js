@@ -74,7 +74,11 @@ globalThis.KZMeme = (() => {
   }
 
   // ---------- caption + sticker overlay on the main player ----------
-  const O = { el: null, top: null, bottom: null, sticker: null, timer: 0, ro: null };
+  // Sticker: a fixed choice or "random". Shown "always" (the hotkey hides / shows it,
+  // Random changes every stickerEvery s) or only on the sticker hotkey ("hotkey" mode:
+  // pops in for stickerTime s). Random picks a new sticker each time it appears.
+  const O = { el: null, top: null, bottom: null, sticker: null, timer: 0, ro: null,
+    key: "", userHidden: false, popTimer: 0, cycleTimer: 0, cycleSig: "", s: null };
 
   function mainPlayer() {
     return document.getElementById("movie_player") || document.querySelector(".html5-video-player");
@@ -88,14 +92,76 @@ globalThis.KZMeme = (() => {
     O.ro.observe(p);
   }
 
+  const pool = (s) => [...REACTION_STICKERS, ...(s.stickerImage ? ["custom"] : [])];
+  function pickSticker(s) {
+    if (s.sticker !== "random") return s.sticker;
+    const choices = pool(s).filter((k) => k !== O.key);
+    return pick(choices.length ? choices : pool(s));
+  }
+
+  function showSticker(s, key, pop) {
+    O.key = key;
+    const src = stickerUrl(key, s);
+    if (O.sticker.getAttribute("src") !== src) O.sticker.src = src;
+    O.sticker.hidden = false;
+    if (pop) { // restart the pop-in animation
+      O.sticker.classList.remove("kz-sticker-in");
+      void O.sticker.offsetWidth;
+      O.sticker.classList.add("kz-sticker-in");
+    }
+  }
+
+  function syncSticker(s) {
+    O.sticker.dataset.pos = s.stickerPos;
+    O.sticker.dataset.anim = s.stickerAnim;
+    O.sticker.style.setProperty("--kz-stw", `${s.stickerSize}%`);
+    // Random cycling (always mode only)
+    const sig = s.sticker === "random" && s.stickerShow === "always" ? String(s.stickerEvery) : "";
+    if (sig !== O.cycleSig) {
+      clearInterval(O.cycleTimer);
+      O.cycleTimer = 0;
+      O.cycleSig = sig;
+      if (sig && s.stickerEvery > 0) {
+        O.cycleTimer = setInterval(() => {
+          if (!O.sticker.hidden) showSticker(O.s, pickSticker(O.s), true);
+        }, s.stickerEvery * 1000);
+      }
+    }
+    if (s.sticker === "none" || (s.stickerShow === "always" && O.userHidden)) {
+      O.sticker.hidden = true;
+    } else if (s.stickerShow === "always") {
+      const keep = s.sticker === "random" ? pool(s).includes(O.key) : O.key === s.sticker;
+      showSticker(s, keep ? O.key : pickSticker(s), !keep);
+    } else if (!O.popTimer) {
+      O.sticker.hidden = true; // hotkey mode: hidden until the hotkey pops it in
+    }
+  }
+
+  // Sticker hotkey: toggle in "always" mode, pop in for a few seconds in "hotkey" mode.
+  function stickerHotkey(s) {
+    if (!O.el || s.sticker === "none") return;
+    if (s.stickerShow === "always") {
+      O.userHidden = !O.userHidden;
+      if (O.userHidden) O.sticker.hidden = true;
+      else showSticker(s, pickSticker(s), true);
+      return;
+    }
+    showSticker(s, pickSticker(s), true);
+    clearTimeout(O.popTimer);
+    O.popTimer = setTimeout(() => { O.popTimer = 0; O.sticker.hidden = true; }, s.stickerTime * 1000);
+  }
+
   function syncOverlay(s, on) {
+    O.s = s;
     const caption = s.caption && (s.captionTop || s.captionBottom);
     if (!on || (!caption && s.sticker === "none")) {
       if (O.el) {
         O.el.remove();
         O.ro.disconnect();
         clearInterval(O.timer);
-        O.timer = 0;
+        clearInterval(O.cycleTimer);
+        O.timer = O.cycleTimer = 0;
+        O.cycleSig = "";
       }
       return;
     }
@@ -105,22 +171,19 @@ globalThis.KZMeme = (() => {
       O.bottom = node("div", "kz-cap kz-cap-bottom", O.el);
       O.sticker = node("img", "kz-sticker", O.el);
       O.sticker.alt = "";
+      O.sticker.hidden = true;
+      O.sticker.addEventListener("animationend", (e) => {
+        if (e.animationName === "kz-sticker-in") O.sticker.classList.remove("kz-sticker-in"); // back to idle animation
+      });
       O.ro = new ResizeObserver(([entry]) => O.el.style.setProperty("--kz-pw", `${entry.contentRect.width}px`));
     }
     O.top.textContent = s.caption ? s.captionTop : "";
     O.bottom.textContent = s.caption ? s.captionBottom : "";
-    O.sticker.hidden = s.sticker === "none";
-    if (s.sticker !== "none") {
-      const src = stickerUrl(s.sticker, s);
-      if (O.sticker.getAttribute("src") !== src) O.sticker.src = src;
-      O.sticker.dataset.pos = s.stickerPos;
-      O.sticker.dataset.anim = s.stickerAnim;
-      O.sticker.style.setProperty("--kz-stw", `${s.stickerSize}%`);
-    }
+    syncSticker(s);
     // YouTube swaps players during navigation; re-attach if ours went away.
     attach();
     if (!O.timer) O.timer = setInterval(attach, 1000);
   }
 
-  return { reaction, screenFx, syncOverlay, mainPlayer };
+  return { reaction, screenFx, syncOverlay, stickerHotkey, mainPlayer };
 })();

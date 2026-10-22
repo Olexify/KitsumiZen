@@ -43,7 +43,12 @@ kbd { border: 1px solid currentColor; border-radius: 3px; padding: 0 3px; font-s
   outline: 2px solid transparent; outline-offset: -2px;
 }
 .tile:hover { outline-color: rgba(255, 138, 61, .45); }
-.tile[aria-checked="true"] { outline-color: var(--accent); }
+.tile[aria-checked="true"] { outline: 3px solid var(--accent); box-shadow: 0 0 0 3px rgba(255, 138, 61, .3); }
+.tile[aria-checked="true"] .cap { color: var(--accent); font-weight: 700; }
+.tile[aria-checked="true"] .stage::after {
+  content: "✓"; position: absolute; top: 2px; right: 3px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); color: #fff; font: 700 10px/14px system-ui, sans-serif; text-align: center;
+}
 .stage { position: relative; height: 44px; background: linear-gradient(135deg, #26304a, #4a2c3c); }
 .stage .kz-ptr { left: 50%; top: 50%; }
 .stage .icon { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 20px; }

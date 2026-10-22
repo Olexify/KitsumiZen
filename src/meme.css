@@ -96,3 +96,7 @@
 @keyframes kz-bob { 50% { transform: translateY(-8%); } }
 @keyframes kz-wiggle { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
 @keyframes kz-pulse { 50% { transform: scale(1.08); } }
+
+/* sticker pop-in (when it appears or changes); runs on top of its idle animation */
+.kz-sticker.kz-sticker-in { animation: kz-sticker-in .45s cubic-bezier(.2, .9, .3, 1.3); }
+@keyframes kz-sticker-in { from { transform: scale(0) rotate(-20deg); opacity: 0; } }

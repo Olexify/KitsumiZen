@@ -120,7 +120,7 @@ const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-v
     assert.equal(await p.$(".kz-cursor"), null, "no custom pointer in system mode");
 
     await set({ cursor: "bogus", cursorColor: "red;}", cursorSize: "x" }); await settle();
-    assert.equal(await p.evaluate(() => document.documentElement.getAttribute("data-kz-cursor")), "hidden", "bad stored values fall back");
+    assert.equal(await p.evaluate(() => document.documentElement.hasAttribute("data-kz-hidecursor")), false, "bad stored values fall back to the system pointer");
 
     // ---------- decorative pointers, motion, particles, click effects ----------
     const q = (fn, ...a) => p.evaluate(fn, ...a);
@@ -191,7 +191,7 @@ const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-v
     assert.equal(await q(() => document.querySelector(".kz-img").src), png, "custom image is used");
     assert.ok(await q(() => document.querySelector(".kz-img").naturalWidth) === 8, "custom image renders");
     await set({ cursorImage: "javascript:alert(1)" }); await settle();
-    assert.equal(await q(() => document.documentElement.getAttribute("data-kz-cursor")), "hidden", "invalid image rejected, falls back");
+    assert.equal(await q(() => document.documentElement.hasAttribute("data-kz-hidecursor")), false, "invalid image rejected, falls back to system");
 
     // ---------- meme effects ----------
     const player = (fn) => q(fn);
@@ -237,6 +237,7 @@ const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-v
     assert.equal(await q(() => document.querySelector("#movie_player .kz-cap-top").textContent), "when kitsumi", "caption top text");
     assert.equal(await q(() => getComputedStyle(document.querySelector(".kz-cap-bottom")).textTransform), "uppercase", "caption styled as meme text");
     await p.waitForFunction(() => document.querySelector(".kz-sticker")?.complete);
+    await p.waitForTimeout(600); // pop-in animation
     const st = await q(() => { const i = document.querySelector(".kz-sticker"), r = i.getBoundingClientRect(); return { w: i.naturalWidth, left: r.left, width: r.width, pos: i.dataset.pos }; });
     assert.ok(st.w > 0 && st.pos === "tl" && st.left < 40 && Math.abs(st.width - 640 * 0.18) < 2, "sticker loads in the top-left at 18% width");
     await set({ enabled: false }); await settle();
@@ -244,6 +245,43 @@ const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-v
     await set({ enabled: true, caption: false, sticker: "none" }); await settle();
     assert.equal(await p.$(".kz-overlay"), null, "overlay removed when caption and sticker are off");
     assert.deepEqual(errors, [], "no errors in the page console");
+
+    // ---------- pointer area + independence from UI hiding ----------
+    await set({ cursor: "dot", pointerArea: "youtube" }); await settle();
+    await p.mouse.move(300, 200); await p.mouse.move(700, 500, { steps: 3 });
+    const area = await q(() => { const b = document.querySelector(".kz-cursor"); return { page: b.classList.contains("kz-page"), parent: b.parentElement.tagName, off: b.classList.contains("kz-off"), hide: document.documentElement.getAttribute("data-kz-hidecursor") }; });
+    assert.deepEqual(area, { page: true, parent: "HTML", off: false, hide: "page" }, "all-of-YouTube pointer follows the mouse off the player");
+    await set({ pointerArea: "player" }); await settle();
+    await p.mouse.move(300, 200); await p.mouse.move(700, 500, { steps: 3 });
+    assert.ok(await q(() => document.querySelector(".kz-cursor").classList.contains("kz-off")), "player-only pointer hides off the player");
+    await set({ enabled: false }); await settle();
+    await p.mouse.move(300, 200); await p.mouse.move(320, 210);
+    assert.equal(await q(() => !document.querySelector(".kz-cursor").classList.contains("kz-off")), true, "pointer swap works with UI hiding off");
+    await set({ enabled: true, cursor: "system" }); await settle();
+
+    // ---------- sticker modes ----------
+    const stickerShown = () => q(() => { const i = document.querySelector(".kz-sticker"); return !!i && !i.hidden; });
+    await set({ sticker: "random", stickerShow: "hotkey", stickerTime: 1 }); await settle();
+    assert.equal(await stickerShown(), false, "hotkey mode: hidden until the hotkey");
+    await p.keyboard.press("Alt+Shift+KeyS");
+    assert.equal(await stickerShown(), true, "sticker hotkey pops it in");
+    assert.match(await q(() => document.querySelector(".kz-sticker").src), /\/stickers\/.+\.svg$/, "random picks a built-in sticker");
+    await p.waitForTimeout(1300);
+    assert.equal(await stickerShown(), false, "pops out after the pop-in time");
+    await set({ stickerShow: "always" }); await settle();
+    assert.equal(await stickerShown(), true, "always mode shows it");
+    await p.keyboard.press("Alt+Shift+KeyS");
+    assert.equal(await stickerShown(), false, "always mode: hotkey hides it");
+    await p.keyboard.press("Alt+Shift+KeyS");
+    assert.equal(await stickerShown(), true, "and shows it again");
+    await set({ sticker: "none", stickerShow: "always" }); await settle();
+
+    // every bundled image loads
+    const broken = await pop.evaluate(() => Promise.all(
+      [...Object.values(KZ.POINTERS), ...Object.values(KZ.STICKERS)].filter((x) => x.img).map((x) =>
+        new Promise((r) => { const i = new Image(); i.onload = () => r(i.naturalWidth ? null : x.img); i.onerror = () => r(x.img); i.src = `../${x.img}`; })))
+      .then((l) => l.filter(Boolean)));
+    assert.deepEqual(broken, [], "all bundled pointer and sticker images load");
 
     // ---------- popup UI ----------
     await pop.reload();
