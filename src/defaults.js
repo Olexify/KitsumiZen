@@ -7,6 +7,7 @@ globalThis.KZ = (() => {
   //   motion - default motion when Motion is "auto"
   //   faces  - which way the art looks (1 right, -1 left), used by face/hop motion
   //   eased  - pointer glides toward the mouse instead of snapping
+  //   live   - layered art in pointers/live/ that reacts to movement
   const POINTERS = {
     dot: { label: "Dot" },
     ring: { label: "Ring", eased: true },
@@ -14,6 +15,7 @@ globalThis.KZ = (() => {
     glow: { label: "Glow", eased: true },
     arrow: { label: "Arrow", hot: [0.125, 0.09] },
     trail: { label: "Comet" },
+    "kitsumi-live": { label: "Live Kitsumi", img: "pointers/kitsumi-live.svg", live: true, scale: 2.6, motion: "sway" },
     kitsumi: { label: "Kitsumi", img: "pointers/kitsumi.svg", scale: 2.4, motion: "hop", faces: -1 },
     "kitsumi-head": { label: "Face", img: "pointers/kitsumi-head.svg", scale: 1.9, motion: "sway" },
     "kitsumi-wink": { label: "Wink", img: "pointers/kitsumi-wink.svg", scale: 1.9, motion: "hop", faces: 1 },
@@ -66,7 +68,7 @@ globalThis.KZ = (() => {
     customHotspot: "center", // center | tip (top-left)
     motion: "auto", // auto | none | face | hop | spin | sway
     particles: "none", // none | sparkles | petals | hearts
-    clickEffect: "ripple", // none | ripple | burst | poof
+    clickEffect: "ripple", // none | ripple | burst | poof | petals | hearts | confetti | flowers
     idleHide: 0, // seconds until the custom pointer fades; 0 = never
 
     // Meme tab: effects fired on click and/or the meme hotkey
@@ -95,7 +97,7 @@ globalThis.KZ = (() => {
   const CURSORS = ["system", "hidden", ...Object.keys(POINTERS)];
   const MOTIONS = ["auto", "none", "face", "hop", "spin", "sway"];
   const PARTICLES = ["none", "sparkles", "petals", "hearts"];
-  const CLICKS = ["none", "ripple", "burst", "poof"];
+  const CLICKS = ["none", "ripple", "burst", "poof", "petals", "hearts", "confetti", "flowers"];
   const text = (v, max, d = "") => (typeof v === "string" ? v.slice(0, max) : d);
   const IMAGE_RE = /^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/]+=*$/;
   const MAX_IMAGE = 3_000_000; // characters of data: URL (~2.2 MB file)
@@ -180,6 +182,7 @@ globalThis.KZ = (() => {
       motion: s.motion === "auto" ? p.motion || "none" : s.motion,
       faces: p.faces || 1,
       eased: !!p.eased,
+      live: !!p.live, // layered art with moods (content.js)
     };
   }
 

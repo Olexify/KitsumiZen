@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Live Kitsumi layer: extra dizzy (original KitsumiZen art) -->
+  <g transform="translate(32 33) scale(1.36) translate(-30 -24)">
+  <ellipse cx="30" cy="5" rx="17" ry="3.4" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="2 2" opacity=".85"/>
+  <path d="M13.5 5 l.9 1.9 2 .3 -1.5 1.4 .4 2 -1.8 -1 -1.8 1 .4 -2 -1.5 -1.4 2 -.3 Z" fill="#ffe14d" stroke="#a8741a" stroke-width=".5"/>
+  <path d="M45.5 3 l.9 1.9 2 .3 -1.5 1.4 .4 2 -1.8 -1 -1.8 1 .4 -2 -1.5 -1.4 2 -.3 Z" fill="#ffe14d" stroke="#a8741a" stroke-width=".5"/>
+  </g>
+</svg>

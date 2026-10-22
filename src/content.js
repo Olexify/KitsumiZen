@@ -119,11 +119,17 @@
     box.style.setProperty("--kz-hy", L.hot[1]);
     box.classList.toggle("kz-tip", S.cursor === "custom" && S.customHotspot === "tip");
 
-    if (L.kind === "img") {
-      const src = S.cursor === "custom" ? S.cursorImage : api.runtime.getURL(POINTERS[S.cursor].img);
-      if (img.getAttribute("src") !== src) img.src = src;
-      if (img.parentNode !== shape) shape.appendChild(img);
-    } else img.remove();
+    if (L.live) {
+      img.remove();
+      Live.attach(shape);
+    } else {
+      Live.detach();
+      if (L.kind === "img") {
+        const src = S.cursor === "custom" ? S.cursorImage : api.runtime.getURL(POINTERS[S.cursor].img);
+        if (img.getAttribute("src") !== src) img.src = src;
+        if (img.parentNode !== shape) shape.appendChild(img);
+      } else img.remove();
+    }
 
     if (L.motion !== "face" && L.motion !== "hop") setFacing(1);
     if (L.motion !== "sway") { angle = 0; tilt.style.transform = ""; }
@@ -181,6 +187,7 @@
     box.classList.remove("kz-off");
     if (!L) return;
     wake();
+    if (L.live) Live.moved();
 
     if (L.motion === "face" || L.motion === "hop") {
       // Turn around only after a deliberate move, not on jitter.
@@ -247,8 +254,109 @@
       }
     }
 
+    if (L.live && Live.frame(vx, vy)) busy = true;
+
     if (busy) raf = requestAnimationFrame(tick);
   }
+
+  // ---------- Live Kitsumi: moods and an eye that follows the motion ----------
+  // Layers (pointers/live/): base, eye-*, pupil (moves), mouth-*, extra-*.
+  const Live = (() => {
+    const MOODS = { // eye, mouth, extra
+      calm: ["normal", "smile", ""], excited: ["star", "open", ""], wink: ["wink", "open", "love"],
+      happy: ["happy", "laugh", ""], dizzy: ["dizzy", "wavy", "dizzy"], sleepy: ["sleepy", "sleep", "sleepy"],
+      shock: ["shock", "o", "sweat"],
+    };
+    const url = (n) => api.runtime.getURL(`pointers/live/${n}.svg`);
+    let layers = null, mood = "", until = 0, back = 0, sleepTimer = 0;
+    let speed = 0, turn = 0, dir = null, lx = 0, ly = 0;
+
+    function layer(name) {
+      const i = document.createElement("img");
+      i.className = `kz-img kz-live-${name}`;
+      i.alt = "";
+      i.draggable = false;
+      return i;
+    }
+    function attach(shape) {
+      if (!layers) {
+        layers = { base: layer("base"), eye: layer("eye"), pupil: layer("pupil"), mouth: layer("mouth"), extra: layer("extra") };
+        layers.base.src = url("base");
+        layers.pupil.src = url("pupil");
+      }
+      for (const k of ["base", "eye", "pupil", "mouth", "extra"]) if (layers[k].parentNode !== shape) shape.appendChild(layers[k]);
+      if (!mood) set("calm");
+      moved();
+    }
+    function detach() {
+      if (!layers) return;
+      Object.values(layers).forEach((l) => l.remove());
+      clearTimeout(sleepTimer); clearTimeout(back);
+      mood = "";
+    }
+    function set(m, ms = 0) {
+      if (ms) { until = performance.now() + ms; clearTimeout(back); back = setTimeout(settle, ms); }
+      if (m === mood) return;
+      mood = m;
+      const [eye, mouth, extra] = MOODS[m];
+      layers.eye.src = url(`eye-${eye}`);
+      layers.pupil.hidden = eye !== "normal";
+      layers.mouth.src = url(`mouth-${mouth}`);
+      layers.extra.hidden = !extra;
+      if (extra) layers.extra.src = url(`extra-${extra}`);
+    }
+    // Back to the resting mood once a reaction is over.
+    function settle() { if (performance.now() >= until) set(speed > 14 ? "excited" : "calm"); }
+
+    // Any movement: wake up (startled if asleep) and restart the doze timer.
+    function moved() {
+      if (!layers) return;
+      if (mood === "sleepy") set("shock", 500);
+      clearTimeout(sleepTimer);
+      sleepTimer = setTimeout(() => set("sleepy"), 7000);
+    }
+
+    // Per frame while moving; returns true while the eye is still easing.
+    function frame(vx, vy) {
+      if (!layers) return false;
+      const v = Math.hypot(vx, vy);
+      speed = speed * 0.85 + v * 0.15;
+      // Circling fast winds up `turn`; enough of it makes her dizzy (with a head spin).
+      if (v > 3) {
+        const d = Math.atan2(vy, vx);
+        if (dir !== null) {
+          let delta = d - dir;
+          delta -= Math.round(delta / (2 * Math.PI)) * 2 * Math.PI;
+          turn += delta;
+        }
+        dir = d;
+      }
+      turn *= 0.99; // unwinds when she stops circling
+      if (Math.abs(turn) > 3 * Math.PI && mood !== "dizzy") { // ~1.5 quick loops
+        turn = 0;
+        set("dizzy", 1900);
+        box.classList.remove("kz-dizzy");
+        void box.offsetWidth;
+        box.classList.add("kz-dizzy");
+        setTimeout(() => box.classList.remove("kz-dizzy"), 950);
+      }
+      if (performance.now() >= until) set(speed > 14 ? "excited" : "calm");
+      // Eye looks the way she is moving.
+      const k = v > 0.5 ? Math.min(1, v / 6) * 1.6 / v : 0;
+      lx += (vx * k - lx) * 0.25;
+      ly += (vy * k - ly) * 0.25;
+      if (Math.abs(lx) < 0.02 && Math.abs(ly) < 0.02 && !v) lx = ly = 0;
+      layers.pupil.style.setProperty("--lx", lx.toFixed(2));
+      layers.pupil.style.setProperty("--ly", ly.toFixed(2));
+      return lx !== 0 || ly !== 0;
+    }
+
+    function clicked() {
+      if (layers) set(Math.random() < 0.6 ? "wink" : "happy", 700);
+    }
+
+    return { attach, detach, moved, frame, clicked };
+  })();
 
   // One short-lived element animated entirely by CSS (see .kz-p in pointer.css).
   // Trails respect the cap; click effects (`force`) are bounded and always shown.
@@ -308,8 +416,26 @@
           s0: 0.4, s1: 1.5, o0: 0.9,
         }, true);
       }
+    } else if (BURSTS[S.clickEffect]) {
+      const { type, n, size, fall } = BURSTS[S.clickEffect];
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + rand(-0.3, 0.3), dist = s * rand(1.2, 2.4);
+        particle(type, x, y, {
+          s: `${(s * rand(size[0], size[1])).toFixed(1)}px`, dx: `${(Math.cos(a) * dist).toFixed(1)}px`,
+          dy: `${(Math.sin(a) * dist + s * fall).toFixed(1)}px`, r: `${rand(-360, 360).toFixed(0)}deg`,
+          d: `${rand(0.6, 1).toFixed(2)}s`, s1: 0.5, c: CONFETTI[i % CONFETTI.length],
+        }, true);
+      }
     }
   }
+  // Particle bursts for the click effect: type, count, size range (x pointer size), gravity.
+  const BURSTS = {
+    petals: { type: "petal", n: 10, size: [0.45, 0.7], fall: 0.9 },
+    hearts: { type: "heart", n: 9, size: [0.45, 0.7], fall: -0.4 },
+    confetti: { type: "confetti", n: 18, size: [0.3, 0.45], fall: 1.2 },
+    flowers: { type: "flower", n: 8, size: [0.5, 0.75], fall: 0.3 },
+  };
+  const CONFETTI = ["#ff4fa3", "#ffd400", "#29d3ff", "#7dff4f", "#ff8a3d", "#b06bff"];
 
   // Reaction + sound + screen effect at (x, y) in layer coordinates, aimed at player `p`.
   function fireMeme(p, x, y) {
@@ -325,6 +451,7 @@
     measure();
     if (L) {
       box.classList.add("kz-down");
+      if (L.live) Live.clicked();
       clickEffect(tx, ty);
     }
     if (player && zenOn() && S.fxOnClick && memeFx(S)) fireMeme(player, tx, ty);

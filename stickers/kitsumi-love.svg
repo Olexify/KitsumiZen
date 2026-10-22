@@ -27,10 +27,11 @@
     <path d="M19.6 48.6 Q30 51 40.4 48.6 L41.1 52.4 Q30 55 18.9 52.4 Z" fill="#c81e35"/>
     <path d="M19.4 50.6 Q30 53.1 40.7 50.6" fill="none" stroke="#f2c14e" stroke-width="1"/>
     <circle cx="30" cy="50.8" r=".95" fill="#f2c14e" stroke="#a8741a" stroke-width=".35"/>
-    <circle cx="31.1" cy="51.5" r=".95" fill="#f2c14e" stroke="#a8741a" stroke-width=".35"/>
-    <circle cx="30.7" cy="52.8" r=".95" fill="#f2c14e" stroke="#a8741a" stroke-width=".35"/>
-    <circle cx="29.3" cy="52.8" r=".95" fill="#f2c14e" stroke="#a8741a" stroke-width=".35"/>
-    <circle cx="28.9" cy="51.5" r=".95" fill="#f2c14e" stroke="#a8741a" stroke-width=".35"/>
+    <circle cx="31" cy="51.3" r=".95" fill="#f2c14e" stroke="#a8741a" stroke-width=".35"/>
+    <circle cx="31" cy="52.5" r=".95" fill="#f2c14e" stroke="#a8741a" stroke-width=".35"/>
+    <circle cx="30" cy="53" r=".95" fill="#f2c14e" stroke="#a8741a" stroke-width=".35"/>
+    <circle cx="29" cy="52.5" r=".95" fill="#f2c14e" stroke="#a8741a" stroke-width=".35"/>
+    <circle cx="29" cy="51.3" r=".95" fill="#f2c14e" stroke="#a8741a" stroke-width=".35"/>
     <circle cx="30" cy="51.9" r=".7" fill="#fffdf8" stroke="none"/>
     <path d="M29.3 53 L28.9 56.6 M30.7 53 L31.1 56.6" stroke="#f2c14e" stroke-width="1.1"/>
     <path d="M21 43.5 C17 44 15 47 15.2 51 L15.6 55.5 Q18.5 57 22 55.5 L22.6 46 Z" fill="url(#kk)"/>
@@ -59,11 +60,12 @@
     <path d="M32.5 13.5 C25 14.5 18.8 20 17.4 28 C16.8 33 18.4 37.4 21.2 39.6 C22 35.6 25 33.2 28.8 32.6 C29.8 26.8 30.8 20.6 34 16 Z" fill="url(#kh)"/>
     <path d="M30.6 15.6 C25.6 18 21.6 23 20.4 30 M28.6 19.6 C25.4 23 23.6 27.4 23.2 33" fill="none" stroke="#f58aa2" stroke-width=".9"/>
     <path d="M22.5 14.8 Q30 11.6 38.5 15.2" fill="none" stroke="#ffd3dd" stroke-width="1.5"/>
-    <circle cx="17.8" cy="13.7" r="1.55" fill="#f2c14e" stroke="#a8741a" stroke-width=".5"/>
-    <circle cx="19.5" cy="14.9" r="1.55" fill="#f2c14e" stroke="#a8741a" stroke-width=".5"/>
-    <circle cx="18.8" cy="16.8" r="1.55" fill="#f2c14e" stroke="#a8741a" stroke-width=".5"/>
-    <circle cx="16.8" cy="16.8" r="1.55" fill="#f2c14e" stroke="#a8741a" stroke-width=".5"/>
-    <circle cx="16.1" cy="14.9" r="1.55" fill="#f2c14e" stroke="#a8741a" stroke-width=".5"/>
+    <circle cx="17.8" cy="13.6" r="1.3" fill="#f2c14e" stroke="#a8741a" stroke-width=".5"/>
+    <circle cx="19.4" cy="14.5" r="1.3" fill="#f2c14e" stroke="#a8741a" stroke-width=".5"/>
+    <circle cx="19.4" cy="16.3" r="1.3" fill="#f2c14e" stroke="#a8741a" stroke-width=".5"/>
+    <circle cx="17.8" cy="17.2" r="1.3" fill="#f2c14e" stroke="#a8741a" stroke-width=".5"/>
+    <circle cx="16.2" cy="16.3" r="1.3" fill="#f2c14e" stroke="#a8741a" stroke-width=".5"/>
+    <circle cx="16.2" cy="14.5" r="1.3" fill="#f2c14e" stroke="#a8741a" stroke-width=".5"/>
     <circle cx="17.8" cy="15.4" r="1.05" fill="#fffdf8" stroke="#a8741a" stroke-width=".4"/>
     <path d="M17.8 17.6 L17.4 20.6" stroke="#a8741a" stroke-width=".7" fill="none"/>
     <path d="M16.1 21 Q17.4 20 18.7 21 L18.5 26 Q17.4 26.8 16.3 26 Z" fill="#f2c14e" stroke="#a8741a" stroke-width=".5"/>

@@ -49,6 +49,7 @@
     {
       "resources": [
         "pointers/*.svg",
+        "pointers/live/*.svg",
         "stickers/*.svg"
       ],
       "matches": [

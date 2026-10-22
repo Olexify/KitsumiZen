@@ -276,9 +276,42 @@ const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-v
     assert.equal(await stickerShown(), true, "and shows it again");
     await set({ sticker: "none", stickerShow: "always" }); await settle();
 
+    // ---------- Live Kitsumi ----------
+    await set({ cursor: "kitsumi-live", clickEffect: "none" }); await settle();
+    await p.mouse.move(150, 180); await p.mouse.move(420, 180, { steps: 8 });
+    const lv = await q(() => ({
+      layers: [...document.querySelectorAll(".kz-shape > img")].map((i) => i.className.replace("kz-img kz-live-", "")),
+      lx: +document.querySelector(".kz-live-pupil").style.getPropertyValue("--lx"),
+    }));
+    assert.deepEqual(lv.layers, ["base", "eye", "pupil", "mouth", "extra"], "live pointer is layered");
+    assert.ok(lv.lx > 0.3, "eye looks the way she moves");
+    await p.mouse.down(); await p.mouse.up();
+    assert.match(await q(() => document.querySelector(".kz-live-eye").src), /eye-(wink|happy)\.svg$/, "reacts to a click");
+    await p.waitForTimeout(800);
+    await q(() => { window.dz = 0; new MutationObserver(() => { if (document.querySelector(".kz-cursor.kz-dizzy")) window.dz++; }).observe(document.querySelector(".kz-cursor"), { attributes: true }); });
+    for (let loop = 0; loop < 4; loop++) {
+      for (let i = 0; i <= 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        await p.mouse.move(320 + Math.cos(a) * 80, 180 + Math.sin(a) * 80);
+        await p.waitForTimeout(16);
+      }
+    }
+    assert.ok(await q(() => window.dz > 0), "circling fast makes her dizzy (head spin)");
+    await set({ cursor: "system" }); await settle();
+
+    // more click particles
+    await set({ cursor: "dot" }); await settle();
+    for (const [effect, cls] of [["petals", ".kz-p-petal"], ["hearts", ".kz-p-heart"], ["confetti", ".kz-p-confetti"], ["flowers", ".kz-p-flower"]]) {
+      await set({ clickEffect: effect }); await settle();
+      await p.mouse.move(300, 180); await p.mouse.move(305, 182); await p.mouse.down(); await p.mouse.up();
+      assert.ok(await q((c) => document.querySelectorAll(c).length, cls) >= 8, `${effect} click burst`);
+    }
+    await set({ cursor: "system", clickEffect: "ripple" }); await settle();
+
     // every bundled image loads
     const broken = await pop.evaluate(() => Promise.all(
-      [...Object.values(KZ.POINTERS), ...Object.values(KZ.STICKERS)].filter((x) => x.img).map((x) =>
+      [...Object.values(KZ.POINTERS), ...Object.values(KZ.STICKERS)].filter((x) => x.img)
+        .concat(["base", "pupil", "eye-normal", "eye-dizzy", "mouth-wavy", "extra-sleepy"].map((n) => ({ img: `pointers/live/${n}.svg` }))).map((x) =>
         new Promise((r) => { const i = new Image(); i.onload = () => r(i.naturalWidth ? null : x.img); i.onerror = () => r(x.img); i.src = `../${x.img}`; })))
       .then((l) => l.filter(Boolean)));
     assert.deepEqual(broken, [], "all bundled pointer and sticker images load");

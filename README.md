@@ -30,15 +30,21 @@ Settings are remembered. Default is on with the pointer hidden and no effects.
 
 Pick a pointer from the live-preview grid:
 
-- **Simple**: Hidden (default), System, Dot, Ring, Crosshair, Glow, Arrow, Comet.
-- **Decorative** (original art): Kitsumi, Pony racer, Ninja fox, Shuriken, Kunai, Ramen, Carrot, Horseshoe.
+- **Simple**: System (default), Hidden, Dot, Ring, Crosshair, Glow, Arrow, Comet.
+- **Live Kitsumi**: an interactive Kitsumi whose eye follows your movement and whose mood reacts: excited when you
+  move fast, a wink or laugh when you click, a dizzy head spin if you circle quickly, and she dozes off when idle.
+- **Decorative** (original art): Kitsumi, Kitsumi face, Wink, Fox tail, Kanzashi, Sakura, Pony racer, Ninja fox,
+  Shuriken, Kunai, Ramen, Carrot, Horseshoe.
 - **Your image**: upload a PNG, JPEG, GIF (animation kept), WebP or SVG. Choose a center or top-left hot spot.
+
+**Show pointer on**: the YouTube player only, all of YouTube, or every website (asks for access to all sites when
+you pick it). The pointer works whether or not the player UI is hidden; pick System to turn it off.
 
 Then tune color, size, opacity, fade-when-idle, and:
 
 - **Motion**: Auto (each pointer's own), face direction, hop & face (characters run and turn around), spin, sway.
 - **Trail**: sparkles, sakura petals or hearts.
-- **Click effect**: ripple, sparkle burst or smoke poof.
+- **Click effect**: ripple, sparkle burst, smoke poof, sakura petals, hearts, confetti or golden flowers.
 
 Pointers are drawn inside the player, so they show in fullscreen and in screen recordings.
 
@@ -48,14 +54,18 @@ Effects fire on click on the video and/or with the **meme hotkey** (default **Al
 or at the center of the player if the mouse is elsewhere).
 
 - **Reaction**: meme words ("BONK!", "+1000 AURA", "NANI?!"… or your own list, one per line), emoji burst,
-  Kitsumi pop-up stickers, or a random mix.
+  a sticker popping up at the cursor, or a random mix.
 - **Sound**: pop, bonk, boing, boom, air horn, ninja whoosh, sparkle chime or random, with volume and a ▶ preview.
 - **Screen effect**: shake, or a dramatic zoom into the spot you clicked.
 - **Clicks don't pause video**: stops clicks on the video from reaching YouTube so you can click effects while recording
   (use `k` or space to play / pause).
 - **Caption**: classic top / bottom meme text over the video.
-- **Sticker**: pin a sticker in a corner (bob, wiggle, pulse or spin). Built-in Kitsumi stickers (Hi!, Love, LOL,
-  Shock, Cool) and POW! / WOW! bursts, or upload your own, e.g. a logo for an ad.
+- **Sticker**: a corner sticker (bob, wiggle, pulse or spin): built-in Kitsumi stickers (Hi!, Love, LOL, Shock,
+  Cool, Wink), POW! / WOW! bursts, your own upload (e.g. a logo for an ad), or **Random**.
+  - **Show: Always**: stays on screen; the **sticker hotkey** (default **Alt+Shift+S**) hides / shows it, and Random
+    switches to a new sticker every few seconds.
+  - **Show: On hotkey**: hidden until you press the sticker hotkey, then pops in for a few seconds (Random picks a new
+    one each time).
 
 Sounds are played in the YouTube tab, so tab-audio screen recorders capture them.
 
@@ -92,6 +102,11 @@ To package a zip: `./scripts/build.sh` (outputs `dist/kitsumizen.zip`).
   validation of everything read from storage.
 
 No data is collected and no network requests are made. If YouTube renames a class, add the new selector to `src/zen.css`.
+
+## Artwork source
+
+Kitsumi's pointers, stickers, the Live Kitsumi layers and the app icon are generated from shared parts by
+`python3 scripts/art/kitsumi.py`; `node scripts/art/render-icons.js` renders the PNG icons.
 
 ## Development
 

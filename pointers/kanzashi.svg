@@ -8,11 +8,12 @@
   <path d="M35.6 46 Q39 43.6 42.4 46 L42 61 Q39 63 36 61 Z" fill="url(#gz)" stroke="#a8741a" stroke-width="1"/>
   <path d="M37.4 47.4 V60.6 M39 47 V61.4 M40.6 47.4 V60.6" stroke="#a8741a" stroke-width=".6"/>
   <rect x="35.4" y="44.2" width="7.2" height="2.6" rx="1.2" fill="#d6283a" stroke="#7a1020" stroke-width=".7"/>
-  <ellipse cx="32" cy="11.4" rx="6.4" ry="5.2" transform="rotate(-90 32 11.4)" fill="url(#gz)" stroke="#a8741a" stroke-width="1.1"/>
-  <ellipse cx="40.2" cy="17.3" rx="6.4" ry="5.2" transform="rotate(-18 40.2 17.3)" fill="url(#gz)" stroke="#a8741a" stroke-width="1.1"/>
-  <ellipse cx="37.1" cy="27" rx="6.4" ry="5.2" transform="rotate(54 37.1 27)" fill="url(#gz)" stroke="#a8741a" stroke-width="1.1"/>
-  <ellipse cx="26.9" cy="27" rx="6.4" ry="5.2" transform="rotate(126 26.9 27)" fill="url(#gz)" stroke="#a8741a" stroke-width="1.1"/>
-  <ellipse cx="23.8" cy="17.3" rx="6.4" ry="5.2" transform="rotate(198 23.8 17.3)" fill="url(#gz)" stroke="#a8741a" stroke-width="1.1"/>
+  <ellipse cx="32" cy="11.4" rx="6" ry="4.4" transform="rotate(-90 32 11.4)" fill="url(#gz)" stroke="#a8741a" stroke-width="1.1"/>
+  <ellipse cx="39.4" cy="15.7" rx="6" ry="4.4" transform="rotate(-30 39.4 15.7)" fill="url(#gz)" stroke="#a8741a" stroke-width="1.1"/>
+  <ellipse cx="39.4" cy="24.3" rx="6" ry="4.4" transform="rotate(30 39.4 24.3)" fill="url(#gz)" stroke="#a8741a" stroke-width="1.1"/>
+  <ellipse cx="32" cy="28.6" rx="6" ry="4.4" transform="rotate(90 32 28.6)" fill="url(#gz)" stroke="#a8741a" stroke-width="1.1"/>
+  <ellipse cx="24.6" cy="24.3" rx="6" ry="4.4" transform="rotate(150 24.6 24.3)" fill="url(#gz)" stroke="#a8741a" stroke-width="1.1"/>
+  <ellipse cx="24.6" cy="15.7" rx="6" ry="4.4" transform="rotate(210 24.6 15.7)" fill="url(#gz)" stroke="#a8741a" stroke-width="1.1"/>
   <circle cx="32" cy="20" r="4.6" fill="url(#gz)" stroke="#a8741a" stroke-width="1"/>
   <circle cx="32" cy="20" r="2.9" fill="#fffdf8" stroke="#d8c8a8" stroke-width=".6"/>
   <circle cx="31" cy="19" r=".9" fill="#fff"/>
