@@ -2,16 +2,20 @@
   <!-- Kitsumi sticker: heart eyes (original KitsumiZen art) -->
   <defs>
     <linearGradient id="kh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa3b6"/><stop offset="1" stop-color="#ee6f8c"/></linearGradient>
-    <linearGradient id="ke" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffab8f"/><stop offset="1" stop-color="#f27d78"/></linearGradient>
+    <linearGradient id="ke" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7955f"/><stop offset=".45" stop-color="#ffa08f"/><stop offset="1" stop-color="#ff9fb4"/></linearGradient>
     <linearGradient id="kt" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f2762c"/><stop offset="1" stop-color="#ffab5c"/></linearGradient>
     <linearGradient id="ki" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8461a"/><stop offset="1" stop-color="#ffb35a"/></linearGradient>
     <linearGradient id="kk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0f3"/><stop offset="1" stop-color="#ffd6df"/></linearGradient>
   </defs>
   <g stroke="#9c3d52" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M16 18 L12.5 2.5 L27 12 Z" fill="url(#ke)"/>
-    <path d="M17.4 15.4 Q15.4 11.1 15.2 6.4 Q19.8 8.3 23.4 11.8 Q20.9 14.4 17.4 15.4 Z" fill="#fffaf6" stroke="none"/>
-    <path d="M44 18 L47.5 2.5 L33 12 Z" fill="url(#ke)"/>
-    <path d="M42.6 15.4 Q44.6 11.1 44.8 6.4 Q40.2 8.3 36.6 11.8 Q39.1 14.4 42.6 15.4 Z" fill="#fffaf6" stroke="none"/>
+    <path d="M15.4 20 C11.6 14 9.2 6.5 9 0.8 C15.6 2.6 22.6 6.8 28.4 12.2 Z" fill="url(#ke)"/>
+    <path d="M9 0.8 C11 1.6 13 2.6 14.6 3.6 C12.6 4.6 11 5.6 10 7 Z" fill="#e8663f" stroke="none" opacity=".75"/>
+    <path d="M17.2 17.2 Q15.2 15 15.2 12 Q13.3 9.5 13.4 6.4 Q15.4 6 16.6 7.6 Q19 7.6 20.4 9.6 Q23.1 10.1 24.6 12.4 Q21.5 15.7 17.2 17.2 Z" fill="#fffaf6" stroke="none"/>
+    <path d="M16.4 15.6 Q15.6 11.6 17.8 8.6 M19.4 14.4 Q18.6 11.4 21 9.8" fill="none" stroke="#f3d6cf" stroke-width=".7"/>
+    <path d="M44.6 20 C48.4 14 50.8 6.5 51 0.8 C44.4 2.6 37.4 6.8 31.6 12.2 Z" fill="url(#ke)"/>
+    <path d="M51 0.8 C49 1.6 47 2.6 45.4 3.6 C47.4 4.6 49 5.6 50 7 Z" fill="#e8663f" stroke="none" opacity=".75"/>
+    <path d="M42.8 17.2 Q44.8 15 44.8 12 Q46.7 9.5 46.6 6.4 Q44.6 6 43.4 7.6 Q41 7.6 39.6 9.6 Q36.9 10.1 35.4 12.4 Q38.5 15.7 42.8 17.2 Z" fill="#fffaf6" stroke="none"/>
+    <path d="M43.6 15.6 Q44.4 11.6 42.2 8.6 M40.6 14.4 Q41.4 11.4 39 9.8" fill="none" stroke="#f3d6cf" stroke-width=".7"/>
     <path d="M30 7.5 Q35.2 5.9 40 8.5 Q44.7 10.3 46.5 15 Q49.5 19 48.5 24 Q51.5 26.3 50.5 30 Q52.8 32.8 51 36 Q53.8 38.5 52.6 42 Q54.4 45.2 52 48 Q54.6 50.7 53 54 Q51.4 57.5 47.5 57.5 Q43.6 59.3 40 57 Q30 59.1 20 57 Q16.4 59.3 12.5 57.5 Q8.6 57.5 7 54 Q5.4 50.7 8 48 Q5.6 45.2 7.4 42 Q6.2 38.5 9 36 Q7.2 32.8 9.5 30 Q8.5 26.3 11.5 24 Q10.5 19 13.5 15 Q15.3 10.3 20 8.5 Q24.8 5.9 30 7.5 Z" fill="url(#kh)"/>
     <clipPath id="ktc"><path d="M39 55 Q41.6 57.3 45 57.2 Q48.8 57.6 52 55.4 Q55.5 53.2 57 49.4 Q59.5 45.6 59.6 41 Q60.3 36.8 58.4 33 Q57.6 29.4 54.6 27.2 Q52 27.6 51 30 Q52.9 33.3 52.2 37 Q52.6 40.8 50.4 44 Q48.8 47.5 45.4 49.2 Q42.8 51.1 39.6 50.4 Q38 52.5 39 55 Z"/></clipPath>
     <path d="M39 55 Q41.6 57.3 45 57.2 Q48.8 57.6 52 55.4 Q55.5 53.2 57 49.4 Q59.5 45.6 59.6 41 Q60.3 36.8 58.4 33 Q57.6 29.4 54.6 27.2 Q52 27.6 51 30 Q52.9 33.3 52.2 37 Q52.6 40.8 50.4 44 Q48.8 47.5 45.4 49.2 Q42.8 51.1 39.6 50.4 Q38 52.5 39 55 Z" fill="url(#kt)"/>

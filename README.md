@@ -33,8 +33,8 @@ Pick a pointer from the live-preview grid:
 - **Simple**: System (default), Hidden, Dot, Ring, Crosshair, Glow, Arrow, Comet.
 - **Live Kitsumi**: an interactive Kitsumi whose eye follows your movement and whose mood reacts: excited when you
   move fast, a wink or laugh when you click, a dizzy head spin if you circle quickly, and she dozes off when idle.
-- **Decorative** (original art): Kitsumi, Kitsumi face, Wink, Fox tail, Kanzashi, Sakura, Pony racer, Ninja fox,
-  Shuriken, Kunai, Ramen, Carrot, Horseshoe.
+- **Decorative** (original art): Kitsumi, Face, Wink, Smitten, Sleepy, Paw, Foxfire, Fan, Fox tail, Kanzashi,
+  Sakura, Pony racer, Ninja fox, Shuriken, Kunai, Ramen, Carrot, Horseshoe.
 - **Your image**: upload a PNG, JPEG, GIF (animation kept), WebP or SVG. Choose a center or top-left hot spot.
 
 **Show pointer on**: the YouTube player only, all of YouTube, or every website (asks for access to all sites when
@@ -61,7 +61,7 @@ or at the center of the player if the mouse is elsewhere).
   (use `k` or space to play / pause).
 - **Caption**: classic top / bottom meme text over the video.
 - **Sticker**: a corner sticker (bob, wiggle, pulse or spin): built-in Kitsumi stickers (Hi!, Love, LOL, Shock,
-  Cool, Wink), POW! / WOW! bursts, your own upload (e.g. a logo for an ad), or **Random**.
+  Cool, Wink, Peace, Pout, Cry, Hmm?, Sleepy), POW! / WOW! / SUGOI! / KAWAII! bursts, your own upload (e.g. a logo for an ad), or **Random**.
   - **Show: Always**: stays on screen; the **sticker hotkey** (default **Alt+Shift+S**) hides / shows it, and Random
     switches to a new sticker every few seconds.
   - **Show: On hotkey**: hidden until you press the sticker hotkey, then pops in for a few seconds (Random picks a new

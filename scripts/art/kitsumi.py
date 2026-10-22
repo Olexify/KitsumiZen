@@ -47,7 +47,7 @@ def mirror(points):
 
 DEFS = f"""  <defs>
     <linearGradient id="kh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa3b6"/><stop offset="1" stop-color="#ee6f8c"/></linearGradient>
-    <linearGradient id="ke" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffab8f"/><stop offset="1" stop-color="#f27d78"/></linearGradient>
+    <linearGradient id="ke" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7955f"/><stop offset=".45" stop-color="#ffa08f"/><stop offset="1" stop-color="#ff9fb4"/></linearGradient>
     <linearGradient id="kt" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f2762c"/><stop offset="1" stop-color="#ffab5c"/></linearGradient>
     <linearGradient id="ki" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8461a"/><stop offset="1" stop-color="#ffb35a"/></linearGradient>
     <linearGradient id="kk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0f3"/><stop offset="1" stop-color="#ffd6df"/></linearGradient>
@@ -55,11 +55,21 @@ DEFS = f"""  <defs>
 """
 
 # ---------- parts (64x64, head centered near x=30) ----------
-EARS = f"""    <path d="M16 18 L12.5 2.5 L27 12 Z" fill="url(#ke)"/>
-    <path d="{wavy([(17.4, 15.4), (15.2, 6.4), (23.4, 11.8)], 0.9)}" fill="#fffaf6" stroke="none"/>
-    <path d="M44 18 L47.5 2.5 L33 12 Z" fill="url(#ke)"/>
-    <path d="{wavy([(42.6, 15.4), (44.8, 6.4), (36.6, 11.8)], 0.9)}" fill="#fffaf6" stroke="none"/>
-"""
+def _ear(m):
+    """One fox ear; m mirrors it to the right side."""
+    X = (lambda x: 60 - x) if m else (lambda x: x)
+    P = lambda pts: " ".join(f"{f(X(x))} {f(y)}" for x, y in pts)
+    outer = f"M{P([(15.4, 20)])} C{P([(11.6, 14), (9.2, 6.5), (9, 0.8)])} C{P([(15.6, 2.6), (22.6, 6.8), (28.4, 12.2)])} Z"
+    fluff = wavy([(X(x), y) for x, y in [(17.2, 17.2), (15.2, 12), (13.4, 6.4), (16.6, 7.6), (20.4, 9.6), (24.6, 12.4)]], 1.1)
+    tufts = f"M{P([(16.4, 15.6)])} Q{P([(15.6, 11.6), (17.8, 8.6)])} M{P([(19.4, 14.4)])} Q{P([(18.6, 11.4), (21, 9.8)])}"
+    tip = f"M{P([(9, 0.8)])} C{P([(11, 1.6), (13, 2.6), (14.6, 3.6)])} C{P([(12.6, 4.6), (11, 5.6), (10, 7)])} Z"
+    return (f'    <path d="{outer}" fill="url(#ke)"/>\n'
+            f'    <path d="{tip}" fill="#e8663f" stroke="none" opacity=".75"/>\n'
+            f'    <path d="{fluff}" fill="#fffaf6" stroke="none"/>\n'
+            f'    <path d="{tufts}" fill="none" stroke="#f3d6cf" stroke-width=".7"/>\n')
+
+
+EARS = _ear(False) + _ear(True)
 
 BACK_LONG = [(30, 7.5), (40, 8.5), (46.5, 15), (48.5, 24), (50.5, 30), (51, 36), (52.6, 42), (52, 48), (53, 54),
              (47.5, 57.5), (40, 57), (20, 57), (12.5, 57.5), (7, 54), (8, 48), (7.4, 42), (9, 36), (9.5, 30),
@@ -136,6 +146,29 @@ EYES = {
 """,
 }
 
+EYES.update({
+    "sleepy": """  <path d="M32.4 30.2 Q35.6 33 38.8 30.2" fill="none" stroke="#5a1e12" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M33 31.8 L32.4 32.9 M35.6 32.6 V33.8 M38.2 31.8 L38.8 32.9" stroke="#5a1e12" stroke-width=".8" stroke-linecap="round"/>
+""",
+    "cry": """  <path d="M32.4 31.2 Q35.6 28.6 38.8 31.2" fill="none" stroke="#5a1e12" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M38.4 32.4 C39.4 35 39.8 37.6 41 40.6 M33.4 32.8 C33.1 34 33 35 32.7 35.8" fill="none" stroke="#7fd0ff" stroke-width="2.2" stroke-linecap="round" opacity=".95"/>
+  <path d="M34.6 31.6 L33.4 29.4 M37 31.4 L38.2 29.2" stroke="#5a1e12" stroke-width=".7" stroke-linecap="round"/>
+""",
+    "pout": """  <path d="M32.2 29.4 Q35.6 29 39 29.4 Q38.8 34.6 35.6 34.8 Q32.4 34.6 32.2 29.4 Z" fill="#5a1e12"/>
+  <path d="M33 29.9 Q35.6 29.7 38.2 29.9 Q38 33.8 35.6 34 Q33.2 33.8 33 29.9 Z" fill="url(#ki)"/>
+  <circle cx="34.6" cy="31" r=".9" fill="#fff"/>
+  <path d="M31.6 29.6 L39.6 28.6" stroke="#5a1e12" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M32.6 25.6 L38.8 27" stroke="#5a1e12" stroke-width="1.2" stroke-linecap="round"/>
+""",
+    "up": """  <ellipse cx="35.6" cy="30.6" rx="3.2" ry="4" fill="#5a1e12"/>
+  <ellipse cx="35.9" cy="30.2" rx="2.4" ry="2.9" fill="url(#ki)"/>
+  <ellipse cx="36.1" cy="29.4" rx="1" ry="1.3" fill="#4a160c"/>
+  <circle cx="35" cy="28.6" r="1.1" fill="#fff"/>
+  <circle cx="37" cy="31.8" r=".55" fill="#fff"/>
+  <path d="M32 28.1 Q35.6 25.3 39.3 27.6 L40.3 26.7" fill="none" stroke="#5a1e12" stroke-width="1.5" stroke-linecap="round"/>
+""",
+})
+
 MOUTHS = {
     "smile": f'  <path d="M28.4 36.4 Q30.6 38.2 32.8 36.2" fill="none" stroke="{INK}" stroke-width="1.1" stroke-linecap="round"/>\n',
     "open": f"""  <path d="M28 35.6 Q30.6 40.2 33.2 35.6 Z" fill="#c2394b" stroke="{INK}" stroke-width=".9" stroke-linejoin="round"/>
@@ -150,6 +183,14 @@ MOUTHS = {
   <path d="M28.4 39.4 Q30.6 41.4 32.8 39.4 Q30.6 38.2 28.4 39.4 Z" fill="#ff8a9a"/>
 """,
 }
+
+MOUTHS.update({
+    "sleep": f'  <ellipse cx="30.6" cy="37" rx="1" ry=".8" fill="#c2394b" stroke="{INK}" stroke-width=".6"/>\n',
+    "pout": f'  <path d="M29 37.4 Q30.6 36.2 32.2 37.4" fill="none" stroke="{INK}" stroke-width="1.1" stroke-linecap="round"/>\n',
+    "cry": f"""  <path d="M27.8 36.4 q1.4 -1 2.8 0 t2.8 0 Q32 39.8 30.6 39.8 Q29.2 39.8 27.8 36.4 Z" fill="#7a2232" stroke="{INK}" stroke-width=".9" stroke-linejoin="round"/>
+""",
+    "hmm": f'  <path d="M29.2 37.2 Q30.8 36.4 32.4 36.6" fill="none" stroke="{INK}" stroke-width="1.1" stroke-linecap="round"/>\n',
+})
 
 BLUSH = """  <ellipse cx="39.8" cy="35.4" rx="2.4" ry="1.3" fill="#ff8fa3" opacity=".7"/>
   <ellipse cx="22.6" cy="37.4" rx="2" ry="1.1" fill="#ff8fa3" opacity=".55"/>
@@ -229,6 +270,32 @@ EXTRAS = {
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">\n'
 
 
+EXTRAS.update({
+    "pout": """  <ellipse cx="40.4" cy="35.8" rx="3.4" ry="2.5" fill="#ff8fa3" opacity=".85"/>
+  <ellipse cx="41.2" cy="35" rx="1" ry=".6" fill="#fff" opacity=".8"/>
+  <path d="M44.6 11.4 q2.4 .6 2.6 3 M50.4 11.4 q-2.4 .6 -2.6 3 M44.6 19.2 q2.4 -.6 2.6 -3 M50.4 19.2 q-2.4 -.6 -2.6 -3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M44.6 11.4 q2.4 .6 2.6 3 M50.4 11.4 q-2.4 .6 -2.6 3 M44.6 19.2 q2.4 -.6 2.6 -3 M50.4 19.2 q-2.4 -.6 -2.6 -3" fill="none" stroke="#e8344e" stroke-width="1.6" stroke-linecap="round"/>
+""",
+    "cry": """  <path d="M32.4 43.6 C31.2 45.6 31.4 47 32.6 47.2 C33.8 47 34 45.6 32.4 43.6 Z M40 43.2 C38.8 45.2 39 46.6 40.2 46.8 C41.4 46.6 41.6 45.2 40 43.2 Z" fill="#9fdcff" stroke="#2a7fb8" stroke-width=".6"/>
+""",
+    "think": """  <path d="M47 7.6 q0 -3.6 3.6 -3.6 q3.6 0 3.6 3.4 q0 2.2 -3.4 3.4 v2.4" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47 7.6 q0 -3.6 3.6 -3.6 q3.6 0 3.6 3.4 q0 2.2 -3.4 3.4 v2.4" fill="none" stroke="#5a7bd8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="50.8" cy="16.4" r="1.4" fill="#5a7bd8" stroke="#fff" stroke-width=".8"/>
+""",
+    "sleepy": """  <path d="M45 6 h4 l-4 4 h4 M50.5 1.5 h3 l-3 3 h3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M45 6 h4 l-4 4 h4 M50.5 1.5 h3 l-3 3 h3" fill="none" stroke="#5a7bd8" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/>
+""",
+    "peace": """  <path d="M47 9 Q47.9 12.1 51 13 Q47.9 13.9 47 17 Q46.1 13.9 43 13 Q46.1 12.1 47 9 Z" fill="#fffbe6" stroke="#e0a21b" stroke-width=".6"/>
+""",
+})
+PEACE_FINGERS = f"""    <ellipse cx="11.6" cy="29.6" rx="1.1" ry="2.8" transform="rotate(-18 11.6 29.6)" fill="#ffece3"/>
+    <ellipse cx="14.6" cy="29.8" rx="1.1" ry="2.8" transform="rotate(14 14.6 29.8)" fill="#ffece3"/>
+"""
+THINK_HAND = f"""    <path d="M21.4 47 C22.6 44.6 23.6 43 25.2 42 L27.4 44.4 C26 45.6 24.8 47 24 48.8 Z" fill="url(#kk)"/>
+    <circle cx="26.6" cy="41.4" r="2.3" fill="#ffece3"/>
+"""
+
+
 def head_group(eyes, mouth, long=True):
     return (f'  <g stroke="{INK}" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">\n'
             + EARS + back_hair(long) + FACE + "  </g>\n"
@@ -237,7 +304,9 @@ def head_group(eyes, mouth, long=True):
             + front_hair(long) + ORNAMENT + "  </g>\n")
 
 
-def full(eyes="normal", mouth="smile", extra="", wave=False, comment="Kitsumi"):
+def full(eyes="normal", mouth="smile", extra="", wave=False, comment="Kitsumi", arm=""):
+    # arm: "" | "peace" (raised V sign) | "think" (hand at chin); wave=True raises a waving hand
+    wave = wave or arm == "peace"
     # Eyes go on top of the face but under the hair swoop; shades sit on top of everything.
     top_eyes = eyes == "shades"
     s = SVG + f"  <!-- {comment} (original KitsumiZen art) -->\n" + DEFS
@@ -245,20 +314,21 @@ def full(eyes="normal", mouth="smile", extra="", wave=False, comment="Kitsumi"):
     s += EARS + back_hair(True) + tail() + body(wave) + FACE + "  </g>\n"
     s += ("" if top_eyes else EYES[eyes]) + BLUSH + MOUTHS[mouth]
     s += f'  <g stroke="{INK}" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">\n'
-    s += front_hair(True) + ORNAMENT + (WAVE_ARM if wave else "") + "  </g>\n"
+    s += front_hair(True) + ORNAMENT + (WAVE_ARM if wave else "") + (PEACE_FINGERS if arm == "peace" else "")
+    s += (THINK_HAND if arm == "think" else "") + "  </g>\n"
     s += (EYES[eyes] if top_eyes else "") + extra + "</svg>\n"
     return s
 
 
-def head(eyes="normal", mouth="smile", comment="Kitsumi head"):
+def head(eyes="normal", mouth="smile", comment="Kitsumi head", extra=""):
     # Short back hair, scaled up to fill the box.
     inner = (f'  <g stroke="{INK}" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">\n'
              + EARS + back_hair(False) + FACE + "  </g>\n"
              + EYES[eyes] + BLUSH + MOUTHS[mouth]
              + f'  <g stroke="{INK}" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">\n'
-             + front_hair(False) + ORNAMENT + "  </g>\n")
+             + front_hair(False) + ORNAMENT + "  </g>\n" + extra)
     return (SVG + f"  <!-- {comment} (original KitsumiZen art) -->\n" + DEFS
-            + f'  <g transform="translate(32 33.5) scale(1.38) translate(-30 -24)">\n{inner}  </g>\n</svg>\n')
+            + f'  <g transform="translate(32 35) scale(1.36) translate(-30 -24)">\n{inner}  </g>\n</svg>\n')
 
 
 def tail_pointer():
@@ -318,6 +388,75 @@ def sakura():
             + "</svg>\n")
 
 
+def paw():
+    toes = "".join(f'  <ellipse cx="{x}" cy="{y}" rx="5" ry="6.2" transform="rotate({r} {x} {y})" fill="url(#pw)" stroke="{INK}" stroke-width="1.3"/>\n'
+                   f'  <ellipse cx="{x}" cy="{y + 1}" rx="2.6" ry="3.2" transform="rotate({r} {x} {y})" fill="#ff9fb4"/>\n'
+                   for x, y, r in ((14, 24, -28), (25, 14, -10), (39, 14, 10), (50, 24, 28)))
+    return (SVG + "  <!-- Kitsumi's paw (original KitsumiZen art) -->\n"
+            + '  <defs><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd0dc"/><stop offset="1" stop-color="#ffa3b6"/></linearGradient></defs>\n'
+            + toes
+            + f'  <path d="{wavy([(32, 28), (42, 31), (50, 40), (48, 51), (40, 55), (32, 52), (24, 55), (16, 51), (14, 40), (22, 31)], 1.3)}" fill="url(#pw)" stroke="{INK}" stroke-width="1.4" stroke-linejoin="round"/>\n'
+            + '  <path d="M32 33 C38 33 44 38 43.4 45 C43 49 38 50 35.4 48.6 C33.8 47.8 30.2 47.8 28.6 48.6 C26 50 21 49 20.6 45 C20 38 26 33 32 33 Z" fill="#ff9fb4"/>\n'
+            + '  <ellipse cx="27" cy="38" rx="3" ry="1.8" fill="#fff" opacity=".6"/>\n'
+            + "</svg>\n")
+
+
+def foxfire():
+    return (SVG + "  <!-- kitsune-bi foxfire (original KitsumiZen art) -->\n"
+            + '  <defs><radialGradient id="ff1" cx=".5" cy=".7" r=".7"><stop offset="0" stop-color="#fff"/>'
+            + '<stop offset=".35" stop-color="#ffc2e6"/><stop offset=".75" stop-color="#ff5fae"/><stop offset="1" stop-color="#c7308a"/></radialGradient>\n'
+            + '  <radialGradient id="ff2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7cc4" stop-opacity=".55"/><stop offset="1" stop-color="#ff7cc4" stop-opacity="0"/></radialGradient></defs>\n'
+            + '  <circle cx="32" cy="38" r="24" fill="url(#ff2)"/>\n'
+            + '  <path d="M32 58 C19 58 13 48 15 38 C17 29 25 26 26 16 C30 21 30 27 29.4 31 C33 26 37 18 35 6 C45 14 51 26 49 40 C47.6 51 41 58 32 58 Z" fill="url(#ff1)" stroke="#a8206c" stroke-width="1.3" stroke-linejoin="round"/>\n'
+            + '  <path d="M32 54 C25 54 22 48 23 43 C24 38 28 36 29 31 C32 35 33 38 32.6 41 C35 38 37 34 37 29 C42 34 44 40 43 45 C42 50 38 54 32 54 Z" fill="#fff" opacity=".85"/>\n'
+            + '  <circle cx="13" cy="20" r="2" fill="#ffb3dc"/><circle cx="52" cy="14" r="1.5" fill="#ffb3dc"/><circle cx="54" cy="50" r="1.3" fill="#fff"/>\n'
+            + "</svg>\n")
+
+
+def fan():
+    # Folding fan opening from a rivet near the top-left (the hot spot).
+    cx, cy, r0, r1 = 7, 7, 14, 56
+    a0, a1, n = math.radians(8), math.radians(82), 9
+    pt = lambda r, a: (cx + r * math.cos(a), cy + r * math.sin(a))
+    outer = [pt(r1, a0 + (a1 - a0) * i / 24) for i in range(25)]
+    inner = [pt(r0, a1 - (a1 - a0) * i / 24) for i in range(25)]
+    paper = "M" + " L".join(f"{f(x)} {f(y)}" for x, y in outer + inner) + " Z"
+    folds = "".join(f'<path d="M{f(pt(r0, a)[0])} {f(pt(r0, a)[1])} L{f(pt(r1, a)[0])} {f(pt(r1, a)[1])}" stroke="#b81e36" stroke-width=".7" opacity=".55"/>'
+                    for a in [a0 + (a1 - a0) * i / n for i in range(1, n)])
+    ribs = "".join(f'<path d="M{cx} {cy} L{f(pt(r0 + 2, a)[0])} {f(pt(r0 + 2, a)[1])}" stroke="#6b3a1e" stroke-width="1.6" stroke-linecap="round"/>'
+                   for a in [a0 + (a1 - a0) * i / n for i in range(n + 1)])
+    blossoms = "".join(flower(*pt(r, a), 1.6, c) for r, a, c in
+                       ((40, math.radians(30), "#fff"), (30, math.radians(55), "#fff"), (46, math.radians(66), "#ffd0dc"), (24, math.radians(22), "#ffd0dc")))
+    edge = "M" + " L".join(f"{f(x)} {f(y)}" for x, y in outer)
+    return (SVG + "  <!-- folding fan (original KitsumiZen art) -->\n"
+            + '  <defs><linearGradient id="fp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6f8a"/><stop offset="1" stop-color="#c81e35"/></linearGradient></defs>\n'
+            + f'  <g>{ribs}</g>\n'
+            + f'  <path d="{paper}" fill="url(#fp)" stroke="{INK}" stroke-width="1.2" stroke-linejoin="round"/>\n'
+            + f'  <g>{folds}</g><g stroke="none">{blossoms}</g>\n'
+            + f'  <path d="{edge}" fill="none" stroke="{GOLD}" stroke-width="1.6"/>\n'
+            + f'  <circle cx="{cx}" cy="{cy}" r="2.6" fill="{GOLD}" stroke="{GOLD_INK}" stroke-width=".8"/>\n'
+            + "</svg>\n")
+
+
+def burst(word, fill, ring, textfill, fs, seed):
+    import random
+    rnd = random.Random(seed)
+    def star(r_out, r_in, jit, off=0.0):
+        n, pts = 14, []
+        for i in range(n * 2):
+            a = -math.pi / 2 + i * math.pi / n + off
+            r = (r_out if i % 2 == 0 else r_in) + rnd.uniform(-jit, jit)
+            pts.append(f"{32 + r * math.cos(a):.1f},{32 + r * 0.86 * math.sin(a):.1f}")
+        return " ".join(pts)
+    return (SVG + f"  <!-- comic burst: {word} (original KitsumiZen art) -->\n"
+            + f'  <polygon points="{star(31, 21.5, 1.6)}" fill="{ring}" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/>\n'
+            + f'  <polygon points="{star(24, 17.5, 1.2, .05)}" fill="{fill}"/>\n'
+            + f'  <text x="32" y="{32 + fs * 0.36:.1f}" text-anchor="middle" transform="rotate(-8 32 32)" '
+            + f'font-family="Impact, Haettenschweiler, \'Arial Black\', \'Franklin Gothic Bold\', sans-serif" font-weight="900" '
+            + f'font-size="{fs}" fill="{textfill}" stroke="#1a1a1a" stroke-width="1.8" paint-order="stroke" stroke-linejoin="round">{word}</text>\n'
+            + "</svg>\n")
+
+
 def icon(size_hint="big"):
     # App icon: Kitsumi's face on a soft pink-to-crimson tile, with a small "zen" circle.
     face = head("normal", "smile")
@@ -338,7 +477,7 @@ def icon(size_hint="big"):
 # ---------- Live Kitsumi (round 3): layered bust the extension animates ----------
 # Every layer shares one transform so they line up; content.js swaps eye / mouth /
 # extra layers by mood and moves the pupil layer toward the direction of motion.
-LIVE_T = "translate(32 33) scale(1.36) translate(-30 -24)"
+LIVE_T = "translate(32 34.6) scale(1.34) translate(-30 -24)"
 
 SHOULDERS = f"""    <path d="M13 47 C14 41.6 21.5 39.4 30 39.4 C38.5 39.4 46 41.6 47 47 Z" fill="url(#kk)"/>
     <path d="M26.4 39.8 L30 44 L33.6 39.8 Z" fill="#fff" stroke="none"/>
@@ -439,6 +578,20 @@ if __name__ == "__main__":
     write("stickers/kitsumi-shock.svg", full("shock", "o", EXTRAS["shock"], comment="Kitsumi sticker: shocked"))
     write("stickers/kitsumi-cool.svg", full("shades", "smirk", EXTRAS["cool"], comment="Kitsumi sticker: deal-with-it shades"))
     write("stickers/kitsumi-wink.svg", full("wink", "open", EXTRAS["wink"], comment="Kitsumi sticker: wink"))
+    head_hearts = "".join(f"""  <path d="M{x} {y + 3} C{x - 3} {y + .8} {x - 3} {y - 2} {x - 1.5} {y - 2.1} C{x - .7} {y - 2.2} {x - .2} {y - 1.6} {x} {y - 1} C{x + .2} {y - 1.6} {x + .7} {y - 2.2} {x + 1.5} {y - 2.1} C{x + 3} {y - 2} {x + 3} {y + .8} {x} {y + 3} Z" fill="#ff5c8a" stroke="#8a1538" stroke-width=".6" transform="rotate({r} {x} {y})"/>\n"""
+                          for x, y, r in ((46, 22, 16), (44.5, 38.5, -10)))
+    write("pointers/kitsumi-love.svg", head("heart", "open", "Kitsumi head, heart eyes", head_hearts))
+    write("pointers/kitsumi-sleepy.svg", head("sleepy", "sleep", "Kitsumi head, sleepy", EXTRAS["sleepy"]))
+    write("pointers/paw.svg", paw())
+    write("pointers/foxfire.svg", foxfire())
+    write("pointers/fan.svg", fan())
+    write("stickers/kitsumi-pout.svg", full("pout", "pout", EXTRAS["pout"], comment="Kitsumi sticker: pouting"))
+    write("stickers/kitsumi-cry.svg", full("cry", "cry", EXTRAS["cry"], comment="Kitsumi sticker: crying"))
+    write("stickers/kitsumi-sleepy.svg", full("sleepy", "sleep", EXTRAS["sleepy"], comment="Kitsumi sticker: sleepy"))
+    write("stickers/kitsumi-think.svg", full("up", "hmm", EXTRAS["think"], arm="think", comment="Kitsumi sticker: thinking"))
+    write("stickers/kitsumi-peace.svg", full("wink", "open", EXTRAS["peace"], arm="peace", comment="Kitsumi sticker: peace sign"))
+    write("stickers/sugoi.svg", burst("SUGOI!", "#ffe14d", "#ff4fa3", "#ff4fa3", 13, 11))
+    write("stickers/kawaii.svg", burst("KAWAII!", "#ffd0dc", "#ff7cc4", "#fff", 11.5, 5))
     write("icons/icon.svg", icon())
     write_live()
     print("wrote Kitsumi art")

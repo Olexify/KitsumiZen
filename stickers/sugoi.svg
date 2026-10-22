@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- comic burst: SUGOI! (original KitsumiZen art) -->
+  <polygon points="32.0,5.5 36.8,13.8 46.0,6.9 45.3,17.6 56.3,15.4 51.6,23.9 61.2,26.3 53.5,32.0 62.6,38.0 52.2,40.4 55.2,47.9 45.0,46.0 44.9,55.0 37.0,50.9 32.0,59.2 27.5,48.8 17.9,57.2 17.7,47.5 7.4,48.9 12.3,40.2 2.8,37.7 12.1,32.0 1.7,26.1 13.9,24.5 8.5,15.9 19.1,18.1 19.2,9.1 27.2,14.1" fill="#ff4fa3" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round"/>
+  <polygon points="33.2,11.5 37.0,16.8 43.5,13.8 43.8,20.5 51.5,20.0 48.5,26.0 55.5,28.4 48.9,32.7 56.3,37.9 48.4,39.7 50.6,46.1 42.5,44.6 41.1,50.7 34.9,46.3 30.8,52.2 27.5,45.6 20.2,50.6 20.6,43.1 11.8,44.5 16.1,37.8 7.3,35.7 13.7,31.2 10.1,26.7 17.2,25.1 13.3,17.8 21.8,19.8 22.2,12.1 29.0,17.4" fill="#ffe14d"/>
+  <text x="32" y="36.7" text-anchor="middle" transform="rotate(-8 32 32)" font-family="Impact, Haettenschweiler, 'Arial Black', 'Franklin Gothic Bold', sans-serif" font-weight="900" font-size="13" fill="#ff4fa3" stroke="#1a1a1a" stroke-width="1.8" paint-order="stroke" stroke-linejoin="round">SUGOI!</text>
+</svg>
