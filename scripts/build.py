@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Packages the extension twice: dist/kitsumizen-chrome.zip (Chrome Web Store, Edge, Brave) and
 dist/kitsumizen-firefox.zip (Firefox AMO). The only difference is the manifest: the Firefox-only
-`browser_specific_settings` block (add-on id, data-collection declaration) is left out for Chrome.
+`browser_specific_settings` block (add-on id, data-collection declaration) is left out for Chrome, and the
+Chrome-only `use_dynamic_url` (hides the extension from fingerprinting pages) is left out for Firefox.
 
 Run from anywhere:  python3 scripts/build.py
 """
@@ -19,6 +20,9 @@ def build(target):
         manifest = json.load(fh)
     if target == "chrome":
         manifest.pop("browser_specific_settings", None)
+    else:  # Firefox already randomizes its resource URLs per install and rejects this Chrome-only key
+        for entry in manifest.get("web_accessible_resources", []):
+            entry.pop("use_dynamic_url", None)
     out = os.path.join(DIST, f"kitsumizen-{target}.zip")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("manifest.json", json.dumps(manifest, indent=2) + "\n")
