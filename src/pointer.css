@@ -34,8 +34,12 @@ html[data-kz-hidecursor="page"] * { cursor: none !important; }
 }
 .kz-flip, .kz-tilt, .kz-anim, .kz-shape {
   position: absolute; inset: 0;
-  transform-origin: calc(var(--kz-hx, .5) * 100%) calc(var(--kz-hy, .5) * 100%);
+  transform-origin: calc(var(--kz-px, var(--kz-hx, .5)) * 100%) calc(var(--kz-py, var(--kz-hy, .5)) * 100%);
 }
+/* turning around: about the art center (the mouse point then swaps to the mirrored spot, e.g. the other ear), or about the point itself */
+.kz-flip { transform-origin: 50% calc(var(--kz-hy, .5) * 100%); }
+.kz-cursor[data-flip="tip"] .kz-flip { transform-origin: calc(var(--kz-hx, .5) * 100%) calc(var(--kz-hy, .5) * 100%); }
+.kz-cursor[data-flip="mirror"] .kz-ptr { transition: margin-left .24s cubic-bezier(.3, 1.5, .5, 1); }
 /* turning around overshoots slightly, like a little hop-turn */
 .kz-flip { transform: scaleX(var(--kz-flip, 1)); transition: transform .24s cubic-bezier(.3, 1.5, .5, 1); }
 .kz-shape { transition: transform .15s ease; }
@@ -61,12 +65,16 @@ html[data-kz-hidecursor="page"] * { cursor: none !important; }
 /* ---------- motion ---------- */
 .kz-cursor[data-motion="spin"] .kz-anim { animation: kz-spin 1.1s linear infinite; }
 .kz-cursor[data-motion="hop"] .kz-anim { transform-origin: 50% 100%; animation: kz-breathe 2.4s ease-in-out infinite; }
-.kz-cursor[data-motion="hop"].kz-moving .kz-anim { animation: kz-hop .34s ease-in-out infinite; }
+/* when hop pointers jump: while moving (default / preview), always, or on click; --kz-hop-h / --kz-hop-s scale height and speed */
+.kz-cursor[data-motion="hop"]:not([data-hop]).kz-moving .kz-anim,
+.kz-cursor[data-motion="hop"][data-hop="moving"].kz-moving .kz-anim,
+.kz-cursor[data-motion="hop"][data-hop="always"] .kz-anim { animation: kz-hop calc(.34s / var(--kz-hop-s, 1)) ease-in-out infinite; }
+.kz-cursor[data-motion="hop"][data-hop="click"].kz-hopping .kz-anim { animation: kz-hop calc(.34s / var(--kz-hop-s, 1)) ease-in-out 2; }
 @keyframes kz-spin { to { transform: rotate(360deg); } }
 @keyframes kz-breathe { 50% { transform: scale(1.015, 1.035); } }
 @keyframes kz-hop {
   0%, 100% { transform: translateY(0) scale(1.06, .94); }
-  50%      { transform: translateY(-14%) scale(.97, 1.03); }
+  50%      { transform: translateY(calc(-14% * var(--kz-hop-h, 1))) scale(.97, 1.03); }
 }
 
 /* ---------- CSS pointers ---------- */
@@ -132,6 +140,12 @@ html[data-kz-hidecursor="page"] * { cursor: none !important; }
   to   { transform: translate(var(--x), var(--y)) scale(2.4); opacity: 0; }
 }
 
+.kz-shock { border-width: 3px; box-shadow: 0 0 10px var(--kz-color, #fff), inset 0 0 8px var(--kz-color, #fff); animation-name: kz-shock; animation-duration: .5s; animation-fill-mode: both; }
+@keyframes kz-shock {
+  from { transform: translate(var(--x), var(--y)) scale(.2); opacity: 1; }
+  to   { transform: translate(var(--x), var(--y)) scale(var(--sc, 3)); opacity: 0; border-width: 1px; }
+}
+
 /* ---------- particles (trails and click bursts) ----------
    Per-particle vars from JS: --x --y start, --dx --dy travel, --r spin,
    --s size, --d duration, --s0 / --s1 start/end scale, --o0 start opacity. */
@@ -172,4 +186,15 @@ html[data-kz-hidecursor="page"] * { cursor: none !important; }
   filter: saturate(1.2);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='5.7' r='4.3'/%3E%3Ccircle cx='17.46' cy='8.85' r='4.3'/%3E%3Ccircle cx='17.46' cy='15.15' r='4.3'/%3E%3Ccircle cx='12' cy='18.3' r='4.3'/%3E%3Ccircle cx='6.54' cy='15.15' r='4.3'/%3E%3Ccircle cx='6.54' cy='8.85' r='4.3'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3C/svg%3E") center/contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='5.7' r='4.3'/%3E%3Ccircle cx='17.46' cy='8.85' r='4.3'/%3E%3Ccircle cx='17.46' cy='15.15' r='4.3'/%3E%3Ccircle cx='12' cy='18.3' r='4.3'/%3E%3Ccircle cx='6.54' cy='15.15' r='4.3'/%3E%3Ccircle cx='6.54' cy='8.85' r='4.3'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
+.kz-p-star {
+  background: linear-gradient(#fff3a6, #ffc928);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5l3 6.9 7.5.7-5.7 5 1.7 7.4L12 17.5l-6.5 4 1.7-7.4-5.7-5 7.5-.7z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5l3 6.9 7.5.7-5.7 5 1.7 7.4L12 17.5l-6.5 4 1.7-7.4-5.7-5 7.5-.7z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.kz-p-bubble {
+  border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .85); box-sizing: border-box;
+  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, .85) 0 12%, rgba(160, 220, 255, .25) 40%, rgba(160, 220, 255, .08));
+  animation-timing-function: ease-out;
 }

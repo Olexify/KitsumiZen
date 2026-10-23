@@ -5,7 +5,7 @@
   const api = globalThis.browser ?? globalThis.chrome;
   const root = document.documentElement;
   const { DEFAULTS, POINTERS, normalize, pointerLayout, memeFx, hotkeyOf } = globalThis.KZ;
-  const { KZMeme, KZSound } = globalThis;
+  const { KZMeme, KZSound, KZPet, KZ } = globalThis;
   const TRAIL_LEN = 9;
   const MAX_PARTICLES = 48;
   let S = normalize();
@@ -47,6 +47,7 @@
       root.style.setProperty("--kz-opacity", S.cursorOpacity / 100);
     }
     syncCursor();
+    KZPet.sync(S, pointerHere());
     if (isYouTube) KZMeme.syncOverlay(S, zenOn());
   }
   document.addEventListener("fullscreenchange", apply);
@@ -93,7 +94,7 @@
 
   function syncCursor() {
     L = pointerHere() ? pointerLayout(S) : null;
-    const want = !!L || (zenOn() && memeFx(S));
+    const want = !!L || (zenOn() && (memeFx(S) || S.combos.some((x) => x.hotkey)));
     if (want && !active) {
       active = true;
       if (!box) build();
@@ -114,9 +115,16 @@
 
     box.dataset.style = S.cursor;
     box.dataset.motion = L.motion;
+    box.dataset.hop = S.hopMode;
+    box.style.setProperty("--kz-hop-h", S.hopHeight / 100);
+    box.style.setProperty("--kz-hop-s", S.hopSpeed / 100);
     box.style.setProperty("--kz-psize", `${L.size}px`);
-    box.style.setProperty("--kz-hx", L.hot[0]);
+    box.dataset.flip = S.flipMode;
+    setFacing(facing); // re-validates against the flip mode (and refreshes the point)
+    applyHot();
     box.style.setProperty("--kz-hy", L.hot[1]);
+    box.style.setProperty("--kz-px", L.pivot[0]);
+    box.style.setProperty("--kz-py", L.pivot[1]);
     box.classList.toggle("kz-tip", S.cursor === "custom" && S.customHotspot === "tip");
 
     if (L.live) {
@@ -156,10 +164,18 @@
     if (S.idleHide > 0) idleTimer = setTimeout(() => box.classList.add("kz-idle"), S.idleHide * 1000);
   }
 
+  // Mirror mode: turning around swaps the mouse point to the mirrored spot (e.g. the other ear).
+  function applyHot() {
+    if (!L) return;
+    const mirrored = S.flipMode === "mirror" && facing === -1;
+    box.style.setProperty("--kz-hx", mirrored ? 1 - L.hot[0] : L.hot[0]);
+  }
   function setFacing(dir) {
+    if (S.flipMode === "none") dir = 1;
     if (dir === facing) return;
     facing = dir;
     flip.style.setProperty("--kz-flip", dir);
+    applyHot();
   }
 
   // In page mode the layer is fixed to the viewport; in fullscreen it must live inside
@@ -196,7 +212,7 @@
     }
     box.classList.add("kz-moving");
     clearTimeout(moveTimer);
-    moveTimer = setTimeout(() => box.classList.remove("kz-moving"), 150);
+    moveTimer = setTimeout(() => box.classList.remove("kz-moving"), S.hopMode === "moving" ? S.hopStop * 1000 : 150);
 
     if (!raf) raf = requestAnimationFrame(tick);
   }
@@ -331,10 +347,12 @@
         }
         dir = d;
       }
-      turn *= 0.99; // unwinds when she stops circling
-      if (Math.abs(turn) > 3 * Math.PI && mood !== "dizzy") { // ~1.5 quick loops
+      // How easily she gets dizzy: loops needed (radians) and how fast the winding-up fades.
+      const [need, fade] = { off: [Infinity, 0.99], hard: [5 * Math.PI, 0.985], normal: [3 * Math.PI, 0.99], easy: [1.5 * Math.PI, 0.995] }[S.dizzy];
+      turn *= fade; // unwinds when she stops circling
+      if (Math.abs(turn) > need && mood !== "dizzy") { // normal: ~1.5 quick loops
         turn = 0;
-        set("dizzy", 1900);
+        set("dizzy", S.dizzyTime * 1000);
         box.classList.remove("kz-dizzy");
         void box.offsetWidth;
         box.classList.add("kz-dizzy");
@@ -391,15 +409,15 @@
     }
   }
 
-  function clickEffect(x, y) {
+  function clickEffect(x, y, kind = S.clickEffect) {
     const s = S.cursorSize;
-    if (S.clickEffect === "ripple") {
+    if (kind === "ripple") {
       const r = el("kz-ripple");
       r.style.setProperty("--x", `${x}px`);
       r.style.setProperty("--y", `${y}px`);
       r.addEventListener("animationend", () => r.remove(), { once: true });
       fx.appendChild(r);
-    } else if (S.clickEffect === "burst") {
+    } else if (kind === "burst") {
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * Math.PI * 2 + rand(-0.2, 0.2), dist = s * rand(1.1, 1.8);
         particle("sparkle", x, y, {
@@ -407,7 +425,7 @@
           dy: `${(Math.sin(a) * dist).toFixed(1)}px`, r: `${rand(-180, 180)}deg`, d: `${rand(0.45, 0.65)}s`,
         }, true);
       }
-    } else if (S.clickEffect === "poof") {
+    } else if (kind === "poof") {
       for (let i = 0; i < 7; i++) {
         const a = (i / 7) * Math.PI * 2, dist = s * rand(0.5, 1);
         particle("poof", x, y, {
@@ -416,8 +434,33 @@
           s0: 0.4, s1: 1.5, o0: 0.9,
         }, true);
       }
-    } else if (BURSTS[S.clickEffect]) {
-      const { type, n, size, fall } = BURSTS[S.clickEffect];
+    } else if (kind === "shockwave") {
+      for (const [delay, scale] of [[0, 3.2], [0.09, 4.4]]) {
+        const r = el("kz-ripple kz-shock");
+        r.style.setProperty("--x", `${x}px`);
+        r.style.setProperty("--y", `${y}px`);
+        r.style.setProperty("--sc", scale);
+        r.style.animationDelay = `${delay}s`;
+        r.addEventListener("animationend", () => r.remove(), { once: true });
+        fx.appendChild(r);
+      }
+    } else if (kind === "fireworks") {
+      for (const [delay, n, reach] of [[0, 14, 2.2], [0.18, 10, 1.4]]) {
+        setTimeout(() => {
+          for (let i = 0; i < n; i++) {
+            const a = (i / n) * Math.PI * 2, dist = s * reach * rand(0.85, 1.15);
+            particle("sparkle", x, y, {
+              s: `${(s * rand(0.3, 0.5)).toFixed(1)}px`, dx: `${(Math.cos(a) * dist).toFixed(1)}px`,
+              dy: `${(Math.sin(a) * dist + s * 0.5).toFixed(1)}px`, r: `${rand(-90, 90).toFixed(0)}deg`,
+              d: `${rand(0.7, 1).toFixed(2)}s`, s1: 0.4, "kz-color": CONFETTI[i % CONFETTI.length],
+            }, true);
+          }
+        }, delay * 1000);
+      }
+    } else if (kind === "emoji") {
+      KZMeme.emojiBurst(fx, x, y, s * 0.9, S);
+    } else if (BURSTS[kind]) {
+      const { type, n, size, fall } = BURSTS[kind];
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + rand(-0.3, 0.3), dist = s * rand(1.2, 2.4);
         particle(type, x, y, {
@@ -434,11 +477,31 @@
     hearts: { type: "heart", n: 9, size: [0.45, 0.7], fall: -0.4 },
     confetti: { type: "confetti", n: 18, size: [0.3, 0.45], fall: 1.2 },
     flowers: { type: "flower", n: 8, size: [0.5, 0.75], fall: 0.3 },
+    stars: { type: "star", n: 10, size: [0.4, 0.7], fall: 0.4 },
+    bubbles: { type: "bubble", n: 9, size: [0.35, 0.75], fall: -1.1 },
   };
   const CONFETTI = ["#ff4fa3", "#ffd400", "#29d3ff", "#7dff4f", "#ff8a3d", "#b06bff"];
 
   // Reaction + sound + screen effect at (x, y) in layer coordinates, aimed at player `p`.
-  function fireMeme(p, x, y) {
+  // Combos: timed chains of effects (see parseSteps in defaults.js).
+  function runCombo(combo, p, x, y) {
+    const r = p.getBoundingClientRect();
+    const off = box.classList.contains("kz-page") ? r : { left: 0, top: 0 };
+    for (const st of KZ.parseSteps(combo.steps)) {
+      setTimeout(() => {
+        if (!active || !box?.isConnected) return;
+        if (st.kind === "sound") KZSound.play(st.arg, S.soundVolume > 0 ? S.soundVolume : 60);
+        else if (st.kind === "words") KZMeme.reaction(fx, x, y, w, h, { ...S, reaction: "words", reactionWords: st.arg || S.reactionWords });
+        else if (st.kind === "emoji") KZMeme.reaction(fx, x, y, w, h, { ...S, reaction: "emoji", emojiSet: st.arg });
+        else if (st.kind === "sticker") KZMeme.reaction(fx, x, y, w, h, { ...S, reaction: "stickers", reactionSticker: st.arg === "random" ? "" : st.arg });
+        else if (st.kind === "fx") KZMeme.screenFx(p, x - off.left, y - off.top, st.arg);
+        else if (st.kind === "click") clickEffect(x, y, st.arg);
+      }, st.at);
+    }
+  }
+
+  function fireMeme(p, x, y, combo = S.combos.find((c) => c.name === S.comboOnClick)) {
+    if (combo) return runCombo(combo, p, x, y);
     if (S.reaction !== "none") KZMeme.reaction(fx, x, y, w, h, S);
     KZSound.play(S.sound, S.soundVolume);
     const r = p.getBoundingClientRect();
@@ -452,6 +515,12 @@
     if (L) {
       box.classList.add("kz-down");
       if (L.live) Live.clicked();
+      if (L.motion === "hop" && S.hopMode === "click") { // two quick hops per click
+        box.classList.remove("kz-hopping");
+        void box.offsetWidth;
+        box.classList.add("kz-hopping");
+        setTimeout(() => box.classList.remove("kz-hopping"), (0.68 * 1000) / (S.hopSpeed / 100));
+      }
       clickEffect(tx, ty);
     }
     if (player && zenOn() && S.fxOnClick && memeFx(S)) fireMeme(player, tx, ty);
@@ -459,7 +528,7 @@
   function onUp() { box?.classList.remove("kz-down"); }
 
   // Meme hotkey: fire at the mouse if it is over the player, else at the player's center.
-  function memeHotkey() {
+  function memeHotkey(combo) {
     const over = player?.isConnected && box.isConnected && !box.classList.contains("kz-off");
     const p = over ? player : KZMeme.mainPlayer();
     if (!p) return;
@@ -471,8 +540,17 @@
       w = page ? innerWidth : r.width; h = page ? innerHeight : r.height;
       tx = (page ? r.left : 0) + r.width / 2; ty = (page ? r.top : 0) + r.height / 2;
     }
-    fireMeme(p, tx, ty);
+    fireMeme(p, tx, ty, combo);
   }
+
+  // Popup "Try it" button: fire the meme effects and the click effect at the player's center.
+  api.runtime.onMessage.addListener((msg, _sender, reply) => {
+    if ((msg?.kz !== "test" && msg?.kz !== "combo") || !isYouTube) return;
+    const combo = msg.kz === "combo" ? S.combos.find((x) => x.name === msg.name) : null;
+    const ok = active && zenOn() && (combo || memeFx(S)) && !!KZMeme.mainPlayer();
+    if (ok) { memeHotkey(combo); if (L && !combo) clickEffect(tx, ty); }
+    if (ok || window === top) reply({ ok });
+  });
 
   // Optional: stop clicks on the video from reaching YouTube (which would pause it),
   // so effects can be clicked freely while recording. Controls and links still work.
@@ -512,6 +590,16 @@
     } else if (key === S.fxHotkey && active && zenOn() && memeFx(S)) {
       e.preventDefault();
       memeHotkey();
+    } else if (S.combos.some((x) => x.hotkey === key) && active && zenOn()) {
+      e.preventDefault();
+      memeHotkey(S.combos.find((x) => x.hotkey === key));
+    } else if (key === S.cycleHotkey && pointerHere() && S.cursor !== "system" && S.cursor !== "hidden") {
+      e.preventDefault();
+      const list = Object.keys(POINTERS).filter((k) => k !== "custom");
+      const next = list[(list.indexOf(S.cursor) + 1) % list.length];
+      S.cursor = next;
+      apply();
+      Promise.resolve().then(() => api.storage.local.set({ cursor: next })).catch(() => {});
     } else if (key === S.stickerHotkey && zenOn() && S.sticker !== "none") {
       e.preventDefault();
       KZMeme.stickerHotkey(S);

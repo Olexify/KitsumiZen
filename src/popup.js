@@ -22,16 +22,36 @@ function showTab(name) {
   }
   try { localStorage.setItem("kz-tab", name); } catch (_) {}
 }
-for (const b of tabs) b.addEventListener("click", () => showTab(b.dataset.tab));
+for (const b of tabs) b.addEventListener("click", () => { showTab(b.dataset.tab); restoreScroll(); });
 let startTab = "general";
 try { startTab = localStorage.getItem("kz-tab") || startTab; } catch (_) {}
 if (inTab) startTab = location.hash.slice(5) || "pointer";
 showTab($(`tab-${startTab}`) ? startTab : "general");
 
+// Remember the scroll position of each tab between popup openings.
+const scroller = document.scrollingElement;
+const scrollKey = () => `kz-scroll-${document.querySelector('.tabs [aria-selected="true"]')?.dataset.tab}`;
+let scrollTimer = 0;
+addEventListener("scroll", () => {
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => { try { localStorage.setItem(scrollKey(), scroller.scrollTop); } catch (_) {} }, 150);
+});
+function restoreScroll() {
+  let y = 0;
+  try { y = Number(localStorage.getItem(scrollKey())) || 0; } catch (_) {}
+  scroller.scrollTop = y;
+}
+
 // ---------- simple settings: one control per key ----------
+for (const key of globalThis.KZ.PET_KEYS) {
+  const o = document.createElement("option");
+  o.value = key;
+  o.textContent = (key.startsWith("friend-") ? "" : "Kitsumi ") + POINTERS[key].label;
+  $("pet").appendChild(o);
+}
 const SIMPLE = ["enabled", "scope", "hideSeek", "hideSpeed", "hideCaptions", "hidePage",
-  "cursorColor", "cursorSize", "cursorOpacity", "customHotspot", "motion", "particles", "clickEffect", "idleHide",
-  "reaction", "reactionWords", "sound", "soundVolume", "screenFx", "fxOnClick", "lockClicks",
+  "cursorColor", "cursorSize", "cursorOpacity", "customHotspot", "anchor", "dizzy", "dizzyTime", "flipMode", "hopMode", "hopStop", "hopHeight", "hopSpeed", "motion", "particles", "clickEffect", "idleHide",
+  "comboOnClick", "pet", "petMode", "petSize", "petSleep", "reaction", "reactionWords", "emojiSet", "emojiCustom", "emojiCount", "emojiSize", "emojiStyle", "sound", "soundVolume", "screenFx", "fxOnClick", "lockClicks",
   "caption", "captionTop", "captionBottom", "stickerPos", "stickerSize", "stickerAnim",
   "stickerShow", "stickerTime", "stickerEvery"];
 for (const key of SIMPLE) {
@@ -41,6 +61,29 @@ for (const key of SIMPLE) {
     save({ [key]: type === "boolean" ? el.checked : type === "number" ? Number(el.value) : el.value });
   });
 }
+
+// Collapsible sections: each <h2> folds the rows that follow it (state is remembered).
+let folded = {};
+try { folded = JSON.parse(localStorage.getItem("kz-folded") || "{}"); } catch (_) {}
+for (const h of document.querySelectorAll("section[role=tabpanel] h2")) {
+  const body = div("fold-body");
+  while (h.nextElementSibling && h.nextElementSibling.tagName !== "H2") body.appendChild(h.nextElementSibling);
+  h.after(body);
+  h.classList.add("fold");
+  const id = `${h.closest("section").id}:${h.textContent}`;
+  const set = (v) => { h.classList.toggle("collapsed", v); body.hidden = v; };
+  set(!!folded[id]);
+  h.addEventListener("click", () => {
+    const v = !body.hidden;
+    set(v);
+    folded[id] = v;
+    try { localStorage.setItem("kz-folded", JSON.stringify(folded)); } catch (_) {}
+  });
+}
+
+// filled part of the thin sliders
+const fill = (el) => el.style.setProperty("--p", `${(el.value - el.min) / (el.max - el.min) * 100}%`);
+document.querySelectorAll('input[type="range"]').forEach((el) => el.addEventListener("input", () => fill(el)));
 
 function div(cls, parent) {
   const d = document.createElement("div");
@@ -62,6 +105,93 @@ function tile(grid, label, onPick) {
   return { tile: t, stage };
 }
 
+// ---------- combos: named chains of effects ----------
+let editIdx = 0;
+const saveCombos = (combos, extra = {}) => save({ combos, ...extra });
+const patchCombo = (patch, extra) => saveCombos(S.combos.map((c, i) => (i === editIdx ? { ...c, ...patch } : c)), extra);
+function renderCombos() {
+  editIdx = Math.min(editIdx, S.combos.length - 1);
+  const fillSelect = (sel, items, keep) => {
+    sel.replaceChildren(...items.map(([value, label]) => Object.assign(document.createElement("option"), { value, textContent: label })));
+    if (keep !== undefined) sel.value = keep;
+  };
+  fillSelect($("comboOnClick"), [["none", "None"], ...S.combos.map((c) => [c.name, c.name])], S.comboOnClick);
+  fillSelect($("comboPick"), [...S.combos.map((c, i) => [String(i), c.name]), ...(S.combos.length < 8 ? [["new", "+ New combo"]] : [])], String(editIdx));
+  const c = S.combos[editIdx];
+  $("comboEditor").hidden = !c;
+  if (!c) return;
+  if (document.activeElement !== $("comboName")) $("comboName").value = c.name;
+  if (document.activeElement !== $("comboSteps")) $("comboSteps").value = c.steps;
+  $("comboHotkey").value = c.hotkey ? pretty(c.hotkey) : "none";
+}
+$("comboPick").addEventListener("change", (e) => {
+  if (e.target.value === "new") {
+    editIdx = S.combos.length;
+    saveCombos([...S.combos, { name: `Combo ${S.combos.length + 1}`, hotkey: "", steps: "0 sound pop\n0 emoji mix" }]);
+  } else { editIdx = Number(e.target.value); renderCombos(); }
+});
+$("comboName").addEventListener("input", (e) => {
+  const old = S.combos[editIdx].name;
+  const name = e.target.value.trim().slice(0, 24) || "Combo";
+  if (S.combos.some((c, i) => i !== editIdx && c.name === name)) return; // names must stay unique
+  patchCombo({ name }, S.comboOnClick === old ? { comboOnClick: name } : {});
+});
+$("comboSteps").addEventListener("input", (e) => patchCombo({ steps: e.target.value }));
+$("comboDelete").addEventListener("click", () => {
+  const old = S.combos[editIdx]?.name;
+  saveCombos(S.combos.filter((_, i) => i !== editIdx), S.comboOnClick === old ? { comboOnClick: "none" } : {});
+});
+$("comboTry").addEventListener("click", async () => {
+  try {
+    const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+    const res = await api.tabs.sendMessage(tab.id, { kz: "combo", name: S.combos[editIdx].name });
+    if (!res?.ok) flash("Turn KitsumiZen on and play a video first.");
+  } catch (_) { flash("Open a YouTube video tab first."); }
+});
+$("comboHotkey").addEventListener("keydown", (e) => {
+  if (e.key === "Tab") return;
+  e.preventDefault();
+  if (e.key === "Backspace" || e.key === "Delete") return patchCombo({ hotkey: "" });
+  const h = hotkeyOf(e);
+  if (!h || !validHotkey(h)) return flash("Include Ctrl, Alt or Cmd, plus a letter, digit or F-key.");
+  if (HOTKEYS.some((k) => S[k] === h) || S.combos.some((c, i) => i !== editIdx && c.hotkey === h)) return flash("That combo is already used by another hotkey.");
+  patchCombo({ hotkey: h });
+});
+
+// ---------- scenes: built-in and saved setups ----------
+function renderScenes() {
+  const box = $("scenes");
+  box.replaceChildren();
+  const add = (scene, saved, index) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = scene.name;
+    b.title = saved ? "Apply this saved setup" : "Apply this scene";
+    b.addEventListener("click", () => save({ ...scene.data }));
+    if (saved) {
+      const x = document.createElement("span");
+      x.className = "chip-x";
+      x.textContent = "×";
+      x.title = "Delete";
+      x.addEventListener("click", (e) => { e.stopPropagation(); save({ scenes: S.scenes.filter((_, i) => i !== index) }); });
+      b.appendChild(x);
+    }
+    box.appendChild(b);
+  };
+  globalThis.KZ.BUILTIN_SCENES.forEach((s) => add(s, false));
+  S.scenes.forEach((s, i) => add(s, true, i));
+  $("saveScene").hidden = S.scenes.length >= 8;
+}
+$("sceneSave").addEventListener("click", () => {
+  const name = $("sceneName").value.trim();
+  if (!name) return flash("Give your setup a name first.");
+  const data = Object.fromEntries(globalThis.KZ.SCENE_KEYS().map((k) => [k, S[k]]));
+  save({ scenes: [...S.scenes, { name, data }].slice(0, 8) });
+  $("sceneName").value = "";
+  flash(`Saved "${name}". Click it any time to bring it back.`);
+});
+
 // ---------- pointer picker ----------
 const grid = $("grid");
 const tiles = new Map();
@@ -77,6 +207,12 @@ function preview(stage) {
   return { box, img };
 }
 
+// Pointers are shown in groups, each with a small heading.
+const groupOf = (key) => key === "custom" ? "More" : key.startsWith("kitsumi") ? "Kitsumi" : key.startsWith("friend-") ? "Friends"
+  : POINTERS[key]?.img ? "More" : "Basic";
+const GROUPS = ["Favorites", "Basic", "Kitsumi", "Friends", "More"];
+const canStar = (key) => key !== "system" && key !== "hidden" && key !== "custom";
+const groupFor = (key) => (S.favorites.includes(key) ? "Favorites" : groupOf(key));
 for (const key of CURSORS) {
   const label = POINTERS[key]?.label ?? (key === "hidden" ? "Hidden" : "System");
   const { tile: t, stage } = tile(grid, label, () => {
@@ -90,12 +226,54 @@ for (const key of CURSORS) {
     view = preview(stage);
     if (key === "custom") div("icon", stage).textContent = "+";
   }
+  let star = null;
+  if (canStar(key)) {
+    star = document.createElement("span");
+    star.className = "star";
+    star.textContent = "★";
+    star.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const on = S.favorites.includes(key);
+      save({ favorites: on ? S.favorites.filter((k) => k !== key) : [...S.favorites, key].slice(-12) });
+    });
+    stage.appendChild(star);
+  }
   t.addEventListener("mouseenter", () => view?.box.classList.add("kz-moving"));
   t.addEventListener("mouseleave", () => view?.box.classList.remove("kz-moving"));
-  tiles.set(key, { tile: t, view, stage });
+  tiles.set(key, { tile: t, view, stage, star, label });
 }
 
+// Favorites first, then the groups; the search box hides non-matching tiles.
+const WORDS = { "friend-neko": "cat kitten", "friend-usagi": "bunny rabbit", "friend-tanuki": "raccoon dog", "friend-kero": "frog",
+  "friend-obake": "ghost", "friend-piyo": "chick bird", "friend-panda": "bear", kunai: "ninja", shuriken: "ninja star",
+  ninjafox: "fox ninja", pony: "horse girl", "kitsumi-tail": "fox", foxfire: "fox", ramen: "food noodles", carrot: "food" };
+let layoutSig = "";
+function layout() {
+  const q = $("pointerSearch").value.trim().toLowerCase();
+  const sig = `${S.favorites}|${q}`;
+  if (sig === layoutSig) return;
+  layoutSig = sig;
+  const keys = [...tiles.keys()].sort((a, b) => GROUPS.indexOf(groupFor(a)) - GROUPS.indexOf(groupFor(b)));
+  const nodes = [];
+  let last = "";
+  for (const key of keys) {
+    const { tile: t, star, label } = tiles.get(key);
+    if (star) star.classList.toggle("on", S.favorites.includes(key));
+    if (q && !`${label} ${key} ${WORDS[key] || ""}`.toLowerCase().includes(q)) continue;
+    if (groupFor(key) !== last) {
+      last = groupFor(key);
+      const h = div("gridlabel");
+      h.textContent = last;
+      nodes.push(h);
+    }
+    nodes.push(t);
+  }
+  grid.replaceChildren(...nodes);
+}
+$("pointerSearch").addEventListener("input", layout);
+
 function renderTiles() {
+  layout();
   grid.style.setProperty("--kz-color", S.cursorColor);
   grid.style.setProperty("--kz-size", "20px");
   for (const [key, { tile: t, view, stage }] of tiles) {
@@ -206,12 +384,21 @@ $("removeImage").addEventListener("click", () =>
 $("removeSticker").addEventListener("click", () =>
   save({ stickerImage: "", sticker: S.sticker === "custom" ? "none" : S.sticker }));
 
+$("tryIt").addEventListener("click", async () => {
+  try {
+    const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+    const res = await api.tabs.sendMessage(tab.id, { kz: "test" });
+    if (!res?.ok) flash("Turn KitsumiZen on, play a video and pick a reaction, sound or screen effect.");
+  } catch (_) {
+    flash("Open a YouTube video tab first.");
+  }
+});
 $("testSound").addEventListener("click", () =>
   globalThis.KZSound.play(S.sound === "none" ? "random" : S.sound, S.soundVolume || 60));
 
 // ---------- hotkey recorders: click the field, press a combo with Ctrl/Alt/Cmd ----------
 const pretty = (h) => h.replace(/Key([A-Z])$/, "$1").replace(/Digit(\d)$/, "$1");
-const HOTKEYS = ["hotkey", "fxHotkey", "stickerHotkey"];
+const HOTKEYS = ["hotkey", "fxHotkey", "cycleHotkey", "stickerHotkey"];
 for (const key of HOTKEYS) {
   $(key).addEventListener("keydown", (e) => {
     if (e.key === "Tab") return;
@@ -228,8 +415,8 @@ const EVERYWHERE = {
   id: "kz-everywhere",
   matches: ["<all_urls>"],
   excludeMatches: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
-  js: ["src/defaults.js", "src/sounds.js", "src/meme.js", "src/content.js"],
-  css: ["src/pointer.css"],
+  js: ["src/defaults.js", "src/sounds.js", "src/meme.js", "src/pet.js", "src/content.js"],
+  css: ["src/pointer.css", "src/pet.css"],
   runAt: "document_start",
   allFrames: true,
 };
@@ -276,21 +463,35 @@ function flash(msg) {
 }
 
 function render() {
+  renderCombos();
   for (const key of SIMPLE) {
     const el = $(key);
     if (typeof DEFAULTS[key] === "boolean") el.checked = S[key];
     else if (document.activeElement !== el) el.value = S[key];
+    if (el.type === "range") fill(el);
   }
   $("hotkey").value = pretty(S.hotkey);
   $("fxHotkey").value = pretty(S.fxHotkey);
+  $("cycleHotkey").value = pretty(S.cycleHotkey);
   $("stickerHotkey").value = pretty(S.stickerHotkey);
   $("pointerArea").value = S.pointerArea;
   $("stickerTimeRow").hidden = S.stickerShow !== "hotkey";
   $("stickerEveryRow").hidden = !(S.sticker === "random" && S.stickerShow === "always");
   $("removeImage").hidden = !S.cursorImage;
   $("hotspotRow").hidden = S.cursor !== "custom";
+  $("dizzyRow").hidden = !pointerLayout(S)?.live;
+  $("dizzyTimeRow").hidden = !pointerLayout(S)?.live || S.dizzy === "off";
+  const turns = ["hop", "face"].includes(pointerLayout(S)?.motion);
+  $("flipRow").hidden = !turns;
+  const hops = pointerLayout(S)?.motion === "hop";
+  $("hopRows").hidden = !hops;
+  $("hopStopRow").hidden = S.hopMode !== "moving";
+  $("hopHeightRow").hidden = $("hopSpeedRow").hidden = S.hopMode === "off";
+  $("anchorRow").hidden = !pointerLayout(S)?.tipped;
   $("removeSticker").hidden = !S.stickerImage;
+  $("emojiCustomRow").hidden = S.emojiSet !== "custom";
   $("wordsRow").hidden = S.reaction !== "words" && S.reaction !== "mix";
+  renderScenes();
   renderTiles();
   renderStickers();
   if (!flashing) showShortcut();
@@ -298,7 +499,7 @@ function render() {
 
 Promise.resolve()
   .then(() => api.storage.local.get(null))
-  .then((raw) => { S = normalize(raw); render(); });
+  .then((raw) => { S = normalize(raw); render(); restoreScroll(); });
 api.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   const next = { ...S };

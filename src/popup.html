@@ -4,8 +4,10 @@
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
+  <div class="top">
   <header>
-    <h1>KitsumiZen</h1>
+    <img class="logo" src="../icons/icon48.png" alt="">
+    <div class="title"><h1>KitsumiZen</h1><div class="sub">Clean video. Cute cursor.</div></div>
     <label class="switch" title="Hide player UI"><input type="checkbox" id="enabled"><span></span></label>
   </header>
 
@@ -13,9 +15,15 @@
     <button type="button" role="tab" data-tab="general">General</button>
     <button type="button" role="tab" data-tab="pointer">Pointer</button>
     <button type="button" role="tab" data-tab="meme">Meme</button>
+    <button type="button" role="tab" data-tab="pet">Pet</button>
   </nav>
+  </div>
 
   <section id="tab-general" role="tabpanel">
+    <h2>Scenes</h2>
+    <div class="chips" id="scenes"></div>
+    <div class="row save-scene" id="saveScene"><input type="text" id="sceneName" maxlength="24" placeholder="Name this setup…"><button type="button" id="sceneSave">Save current</button></div>
+    <h2>Basics</h2>
     <label class="row"><span>Apply</span>
       <select id="scope"><option value="always">Always</option><option value="fullscreen">Only in fullscreen</option></select>
     </label>
@@ -34,6 +42,7 @@
         <option value="everywhere">Every website</option>
       </select>
     </label>
+    <input type="search" class="wide" id="pointerSearch" placeholder="Search pointers…" autocomplete="off">
     <div class="grid" id="grid" role="radiogroup" aria-label="Pointer"></div>
     <div class="row" id="imageRow"><span>Your image</span>
       <span class="btns"><button type="button" id="upload">Upload…</button><button type="button" id="removeImage">Remove</button></span>
@@ -41,6 +50,10 @@
     <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden>
     <label class="row" id="hotspotRow"><span>Image hot spot</span>
       <select id="customHotspot"><option value="center">Center</option><option value="tip">Top-left tip</option></select>
+    </label>
+    <label class="row"><span>Next pointer hotkey</span><input type="text" id="cycleHotkey" readonly title="Click, then press a combo with Ctrl/Alt"></label>
+    <label class="row" id="anchorRow"><span>Mouse point (and particles)</span>
+      <select id="anchor"><option value="ear">Top-left tip</option><option value="center">Center</option></select>
     </label>
     <label class="row"><span>Color</span><input type="color" id="cursorColor"></label>
     <label class="row"><span>Size</span><input type="range" id="cursorSize" min="12" max="56" step="2"></label>
@@ -52,6 +65,25 @@
         <option value="spin">Spin</option><option value="sway">Sway</option>
       </select>
     </label>
+    <label class="row" id="dizzyRow"><span>Gets dizzy when circled</span>
+      <select id="dizzy"><option value="off">Never</option><option value="hard">Hard to make dizzy</option><option value="normal">Normal</option><option value="easy">Very easily</option></select>
+    </label>
+    <label class="row" id="dizzyTimeRow"><span>Stays dizzy for</span>
+      <select id="dizzyTime"><option value="1">1 s</option><option value="2">2 s</option><option value="4">4 s</option><option value="6">6 s</option></select>
+    </label>
+    <label class="row" id="flipRow"><span>Turning around</span>
+      <select id="flipMode"><option value="mirror">Point swaps to the other side</option><option value="none">Never turns around</option><option value="tip">Turns around the point</option></select>
+    </label>
+    <div id="hopRows">
+      <label class="row"><span>Hopping</span>
+        <select id="hopMode"><option value="moving">While the mouse moves</option><option value="always">All the time</option><option value="click">Only when clicking</option><option value="off">Never</option></select>
+      </label>
+      <label class="row" id="hopStopRow"><span>Keeps hopping after stop</span>
+        <select id="hopStop"><option value="0.15">No, stops at once</option><option value="0.5">0.5 s</option><option value="1">1 s</option><option value="2">2 s</option><option value="4">4 s</option></select>
+      </label>
+      <label class="row" id="hopHeightRow"><span>Hop height</span><input type="range" id="hopHeight" min="20" max="250" step="10"></label>
+      <label class="row" id="hopSpeedRow"><span>Hop speed</span><input type="range" id="hopSpeed" min="50" max="200" step="10"></label>
+    </div>
     <label class="row"><span>Trail</span>
       <select id="particles">
         <option value="none">None</option><option value="sparkles">Sparkles</option>
@@ -64,6 +96,9 @@
         <option value="burst">Sparkle burst</option><option value="poof">Smoke poof</option>
         <option value="petals">Sakura petals</option><option value="hearts">Hearts</option>
         <option value="confetti">Confetti</option><option value="flowers">Golden flowers</option>
+        <option value="shockwave">Shockwave</option><option value="stars">Stars</option>
+        <option value="bubbles">Bubbles</option><option value="fireworks">Fireworks</option>
+        <option value="emoji">Emoji (see Meme tab)</option>
       </select>
     </label>
     <label class="row"><span>Fade when idle</span>
@@ -72,7 +107,20 @@
   </section>
 
   <section id="tab-meme" role="tabpanel" hidden>
+    <h2>Combos</h2>
+    <label class="row"><span>Run on click / meme hotkey</span><select id="comboOnClick"><option value="none">None</option></select></label>
+    <label class="row"><span>Edit combo</span><select id="comboPick"></select></label>
+    <div id="comboEditor">
+      <input type="text" class="wide" id="comboName" maxlength="24" placeholder="Name" spellcheck="false">
+      <textarea id="comboSteps" rows="5" spellcheck="false" placeholder="0 sound airhorn&#10;150 emoji party"></textarea>
+      <p class="note">One step per line: <code>delay-ms action what</code>. Actions: <code>sound</code> (e.g. airhorn), <code>words</code> (any text),
+        <code>emoji</code> (e.g. party), <code>sticker</code> (name or random), <code>fx</code> (shake / zoom), <code>click</code> (e.g. confetti).</p>
+      <div class="row"><span>Combo hotkey <small>(Backspace clears)</small></span><input type="text" id="comboHotkey" readonly title="Click, then press a combo with Ctrl/Alt"></div>
+      <div class="row"><span>Preview / remove</span><span class="btns"><button type="button" id="comboTry">Try it</button><button type="button" id="comboDelete">Delete</button></span></div>
+    </div>
+
     <h2>On click / meme hotkey</h2>
+    <div class="row"><span>Preview on the video</span><span class="btns"><button type="button" id="tryIt">Try it</button></span></div>
     <label class="row"><span>Reaction</span>
       <select id="reaction">
         <option value="none">None</option><option value="words">Meme words</option>
@@ -90,6 +138,11 @@
           <option value="pop">Pop</option><option value="bonk">Bonk</option><option value="boing">Boing</option>
           <option value="boom">Boom</option><option value="airhorn">Air horn</option>
           <option value="whoosh">Ninja whoosh</option><option value="chime">Sparkle chime</option>
+          <option value="coin">8-bit coin</option><option value="laser">Laser</option>
+          <option value="scratch">Record scratch</option><option value="sad">Sad trombone</option>
+          <option value="rimshot">Rimshot</option><option value="meow">Meow</option>
+          <option value="bell">Shop bell</option><option value="powerup">Power-up</option>
+          <option value="bubble">Bubbles</option><option value="tada">Ta-da!</option>
         </select>
         <button type="button" id="testSound" title="Preview sound">▶</button>
       </span>
@@ -101,6 +154,25 @@
     <label class="row"><span>Fire on click</span><input type="checkbox" id="fxOnClick"></label>
     <label class="row"><span>Meme hotkey</span><input type="text" id="fxHotkey" readonly title="Click, then press a combo with Ctrl/Alt"></label>
     <label class="row"><span>Clicks don't pause video</span><input type="checkbox" id="lockClicks"></label>
+
+    <h2>Emoji</h2>
+    <label class="row"><span>Emoji set</span>
+      <select id="emojiSet">
+        <option value="mix">Classic memes</option><option value="party">Party</option><option value="love">Love</option>
+        <option value="animals">Animals</option><option value="food">Food</option><option value="spooky">Spooky</option>
+        <option value="faces">Faces</option><option value="space">Space</option><option value="nature">Nature</option>
+        <option value="custom">My own…</option>
+      </select>
+    </label>
+    <label class="row" id="emojiCustomRow"><span>My emoji</span><input type="text" id="emojiCustom" maxlength="120" placeholder="😂🔥💯" spellcheck="false"></label>
+    <label class="row"><span>Style</span>
+      <select id="emojiStyle">
+        <option value="burst">Burst</option><option value="fountain">Fountain</option><option value="rise">Float up</option>
+        <option value="rain">Rain</option><option value="ring">Ring</option>
+      </select>
+    </label>
+    <label class="row"><span>How many</span><input type="range" id="emojiCount" min="3" max="24" step="1"></label>
+    <label class="row"><span>Size</span><input type="range" id="emojiSize" min="50" max="250" step="10"></label>
 
     <h2>Caption</h2>
     <label class="row"><span>Show meme caption</span><input type="checkbox" id="caption"></label>
@@ -130,6 +202,17 @@
     <label class="row"><span>Animation</span>
       <select id="stickerAnim"><option value="none">None</option><option value="bob">Bob</option><option value="wiggle">Wiggle</option><option value="pulse">Pulse</option><option value="spin">Spin</option></select>
     </label>
+  </section>
+
+  <section id="tab-pet" role="tabpanel" hidden>
+    <h2>Companion</h2>
+    <label class="row"><span>Friend</span><select id="pet"><option value="none">None</option></select></label>
+    <label class="row"><span>Behavior</span>
+      <select id="petMode"><option value="roam">Roams the screen</option><option value="follow">Follows the mouse</option><option value="perch">Sits in the corner</option></select>
+    </label>
+    <label class="row"><span>Size</span><input type="range" id="petSize" min="32" max="140" step="2"></label>
+    <label class="row"><span>Falls asleep when idle</span><input type="checkbox" id="petSleep"></label>
+    <p class="note">Your friend lives on the page, hops when you click and loves a click right on it. It never blocks the page.</p>
   </section>
 
   <p class="hint" id="hint" aria-live="polite"></p>

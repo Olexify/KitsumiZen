@@ -592,6 +592,28 @@ if __name__ == "__main__":
     write("stickers/kitsumi-peace.svg", full("wink", "open", EXTRAS["peace"], arm="peace", comment="Kitsumi sticker: peace sign"))
     write("stickers/sugoi.svg", burst("SUGOI!", "#ffe14d", "#ff4fa3", "#ff4fa3", 13, 11))
     write("stickers/kawaii.svg", burst("KAWAII!", "#ffd0dc", "#ff7cc4", "#fff", 11.5, 5))
+    # more head pointers: expressions
+    write("pointers/kitsumi-cool.svg", head("normal", "smirk", "Kitsumi head, shades", EYES["shades"] + EXTRAS["cool"]))
+    write("pointers/kitsumi-lol.svg", head("lol", "laugh", "Kitsumi head, laughing"))
+    write("pointers/kitsumi-shock.svg", head("shock", "o", "Kitsumi head, shocked"))
+    write("pointers/kitsumi-cry.svg", head("cry", "cry", "Kitsumi head, crying"))
+    write("pointers/kitsumi-pout.svg", head("pout", "pout", "Kitsumi head, pouting", EXTRAS["pout"]))
+    # more head pointers: costumes
+    # more head pointers: costumes
+    ninja_band = f"""  <g stroke="{INK}" stroke-width="1" stroke-linejoin="round">
+    <path d="M45 21 L55 27 L53.6 30.4 L44 25 Z M46 22 L53 36 L49.6 36.4 L43.6 25 Z" fill="#3b4a8a"/>
+    <path d="M12.5 19.6 C20 15.4 40 15.4 47.5 19.6 L47.2 24.6 C40 20.6 20 20.6 12.8 24.6 Z" fill="#3b4a8a"/>
+    <rect x="24" y="17" width="12" height="5.4" rx="1" fill="#c9d1dd"/>
+  </g>
+"""
+    write("pointers/kitsumi-ninja.svg", head("normal", "smirk", "Kitsumi head, plain ninja headband", ninja_band))
+    party_hat = f"""  <g stroke="{INK}" stroke-width="1" stroke-linejoin="round">
+    <path d="M31 14.6 L47 11.4 L40 -1.5 Z" fill="#ffd44d"/>
+    <path d="M36.2 6.4 L42.6 5.2 M33.6 11 L45 8.8" stroke="#ff4fa3" stroke-width="1.8" fill="none"/>
+    <circle cx="40" cy="-1.5" r="2.4" fill="#ff4fa3"/>
+  </g>
+"""
+    write("pointers/kitsumi-party.svg", head("happy", "open", "Kitsumi head, party hat", party_hat))
     write("icons/icon.svg", icon())
     write_live()
     print("wrote Kitsumi art")

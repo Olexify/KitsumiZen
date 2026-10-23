@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "KitsumiZen",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Hide the YouTube player UI and leave only the video. Clean footage for screen recording, presentations and screenshots.",
   "icons": {
     "16": "icons/icon16.png",
@@ -33,12 +33,14 @@
       "css": [
         "src/zen.css",
         "src/pointer.css",
-        "src/meme.css"
+        "src/meme.css",
+        "src/pet.css"
       ],
       "js": [
         "src/defaults.js",
         "src/sounds.js",
         "src/meme.js",
+        "src/pet.js",
         "src/content.js"
       ],
       "run_at": "document_start",
@@ -53,8 +55,7 @@
         "stickers/*.svg"
       ],
       "matches": [
-        "*://*.youtube.com/*",
-        "*://*.youtube-nocookie.com/*"
+        "<all_urls>"
       ]
     }
   ],

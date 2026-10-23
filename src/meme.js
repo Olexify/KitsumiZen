@@ -2,8 +2,7 @@
 // and the caption + sticker overlay. Styles live in meme.css.
 globalThis.KZMeme = (() => {
   const api = globalThis.browser ?? globalThis.chrome;
-  const { STICKERS, REACTION_STICKERS, reactionWords } = globalThis.KZ;
-  const EMOJI = ["😂", "🔥", "💯", "💥", "✨", "😳", "👀", "🤯", "🗿", "😭", "⚡", "🙏"];
+  const { STICKERS, REACTION_STICKERS, reactionWords, emojiList } = globalThis.KZ;
   const COLORS = ["#ffd400", "#ff4fa3", "#29d3ff", "#ffffff", "#7dff4f", "#ff8a3d"];
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -25,6 +24,28 @@ globalThis.KZMeme = (() => {
   }
   const stickerUrl = (key, s) => (key === "custom" ? s.stickerImage : api.runtime.getURL(STICKERS[key].img));
 
+  // Emoji from the user's set flying out of (x, y); fs is the base size, scaled by emojiSize.
+  function emojiBurst(layer, x, y, fs, s) {
+    const list = emojiList(s), n = s.emojiCount, size = fs * s.emojiSize / 100, style = s.emojiStyle;
+    for (let i = 0; i < n; i++) {
+      let sx = x, sy = y, dx, dy;
+      if (style === "fountain") { dx = rand(-2.2, 2.2) * size; dy = -rand(2.5, 4.5) * size; }
+      else if (style === "rise") { sx += rand(-1.5, 1.5) * size; dx = rand(-0.6, 0.6) * size; dy = -rand(3, 5.5) * size; }
+      else if (style === "rain") { sx += rand(-4, 4) * size; sy -= 3 * size; dx = rand(-0.5, 0.5) * size; dy = rand(5, 8) * size; }
+      else {
+        const a = (i / n) * Math.PI * 2 + (style === "ring" ? 0 : rand(-0.3, 0.3));
+        const dist = size * (style === "ring" ? 2.6 : rand(1.6, 2.8));
+        dx = Math.cos(a) * dist; dy = Math.sin(a) * dist;
+      }
+      const e = transient("div", "kz-p kz-p-emoji", layer, {
+        x: `${sx.toFixed(1)}px`, y: `${sy.toFixed(1)}px`, s: `${size.toFixed(1)}px`,
+        dx: `${dx.toFixed(1)}px`, dy: `${dy.toFixed(1)}px`,
+        r: `${(style === "ring" ? 0 : rand(-60, 60)).toFixed(0)}deg`, d: `${rand(0.8, 1.1).toFixed(2)}s`, s0: 0.3, s1: 1.1,
+      });
+      e.textContent = style === "ring" ? list[i % list.length] : pick(list);
+    }
+  }
+
   // Pop a reaction at (x, y) in `layer`, a player-sized box of width w and height h.
   function reaction(layer, x, y, w, h, s) {
     const kind = s.reaction === "mix" ? pick(["words", "emoji", "stickers"]) : s.reaction;
@@ -38,16 +59,7 @@ globalThis.KZMeme = (() => {
       });
       e.textContent = text;
     } else if (kind === "emoji") {
-      const fs = clamp(w * 0.04, 22, 64);
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + rand(-0.3, 0.3), dist = fs * rand(1.6, 2.8);
-        const e = transient("div", "kz-p kz-p-emoji", layer, {
-          x: `${x.toFixed(1)}px`, y: `${y.toFixed(1)}px`, s: `${fs.toFixed(1)}px`,
-          dx: `${(Math.cos(a) * dist).toFixed(1)}px`, dy: `${(Math.sin(a) * dist).toFixed(1)}px`,
-          r: `${rand(-60, 60).toFixed(0)}deg`, d: `${rand(0.8, 1.1).toFixed(2)}s`, s0: 0.3, s1: 1.1,
-        });
-        e.textContent = pick(EMOJI);
-      }
+      emojiBurst(layer, x, y, clamp(w * 0.04, 22, 64), s);
     } else if (kind === "stickers") {
       const size = clamp(w * 0.16, 64, 220);
       const img = transient("img", "kz-pop", layer, {
@@ -55,7 +67,7 @@ globalThis.KZMeme = (() => {
         ps: `${size.toFixed(0)}px`, r: `${rand(-12, 12).toFixed(1)}deg`,
       });
       img.alt = "";
-      img.src = stickerUrl(pick(REACTION_STICKERS), s);
+      img.src = stickerUrl(s.reactionSticker || pick(REACTION_STICKERS), s);
     }
   }
 
@@ -185,5 +197,5 @@ globalThis.KZMeme = (() => {
     if (!O.timer) O.timer = setInterval(attach, 1000);
   }
 
-  return { reaction, screenFx, syncOverlay, stickerHotkey, mainPlayer };
+  return { reaction, emojiBurst, screenFx, syncOverlay, stickerHotkey, mainPlayer };
 })();

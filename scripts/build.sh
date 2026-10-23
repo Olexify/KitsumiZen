@@ -1,8 +1,4 @@
 #!/bin/sh
-# Package the extension into dist/kitsumizen.zip (works for Chrome Web Store and Firefox AMO).
+# Package the extension: dist/kitsumizen-chrome.zip and dist/kitsumizen-firefox.zip.
 set -e
-cd "$(dirname "$0")/.."
-mkdir -p dist
-rm -f dist/kitsumizen.zip
-zip -r dist/kitsumizen.zip manifest.json src icons pointers stickers LICENSE
-echo "Built dist/kitsumizen.zip"
+python3 "$(dirname "$0")/build.py"

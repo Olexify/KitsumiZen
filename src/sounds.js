@@ -138,6 +138,94 @@ globalThis.KZSound = (() => {
     // kawaii sparkle chime: quick major arpeggio
     chime: (c, out, t) => [1046.5, 1318.5, 1568, 2093].forEach((f, i) =>
       tone(c, out, { t: t + i * 0.07, f0: f, peak: 0.4, decay: 0.6 })),
+    // 8-bit coin: two quick square blips
+    coin: (c, out, t) => {
+      tone(c, out, { t, type: "square", f0: 988, peak: 0.25, decay: 0.07 });
+      tone(c, out, { t: t + 0.07, type: "square", f0: 1319, peak: 0.25, decay: 0.45 });
+    },
+
+    // sci-fi pew
+    laser: (c, out, t) => tone(c, out, { t, type: "sawtooth", f0: 2400, f1: 140, glide: 0.22, peak: 0.45, decay: 0.26 }),
+
+    // record scratch: two fast noise sweeps
+    scratch: (c, out, t) => {
+      for (const [d, a, b] of [[0, 400, 3600], [0.13, 3200, 500]]) {
+        const bp = filter(c, "bandpass", a, 3);
+        bp.frequency.setValueAtTime(a, t + d);
+        bp.frequency.exponentialRampToValueAtTime(b, t + d + 0.12);
+        noise(c, env(c, out, t + d, 0.01, 3, 0.12), t + d, 0.16, bp);
+      }
+    },
+
+    // sad trombone: four sagging notes
+    sad: (c, out, t) => [[233, 0], [220, 0.32], [208, 0.64], [196, 0.96]].forEach(([f, d], i) => {
+      const lp = filter(c, "lowpass", 900, 0.7);
+      lp.connect(env(c, out, t + d, 0.04, 0.5, i === 3 ? 0.9 : 0.3));
+      const o = c.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(f, t + d);
+      if (i === 3) { // last note wobbles and drops
+        o.frequency.linearRampToValueAtTime(f * 0.92, t + d + 0.9);
+        const lfo = c.createOscillator(), depth = c.createGain();
+        lfo.frequency.value = 6; depth.gain.value = 5;
+        lfo.connect(depth).connect(o.frequency);
+        lfo.start(t + d); lfo.stop(t + d + 1);
+      }
+      o.connect(lp);
+      o.start(t + d); o.stop(t + d + 1);
+    }),
+
+    // ba-dum-tss
+    rimshot: (c, out, t) => {
+      for (const d of [0, 0.14]) {
+        tone(c, out, { t: t + d, type: "triangle", f0: 200, f1: 70, glide: 0.1, peak: 1.5, decay: 0.12 });
+        noise(c, env(c, out, t + d, 0.002, 1, 0.08), t + d, 0.1, filter(c, "bandpass", 1900, 1));
+      }
+      noise(c, env(c, out, t + 0.32, 0.003, 0.9, 0.6), t + 0.32, 0.7, filter(c, "highpass", 5200));
+    },
+
+    // little cat/fox "meow": gliding voice through a moving formant
+    meow: (c, out, t) => {
+      const bp = filter(c, "bandpass", 700, 4);
+      bp.frequency.setValueAtTime(700, t);
+      bp.frequency.exponentialRampToValueAtTime(1800, t + 0.22);
+      bp.frequency.exponentialRampToValueAtTime(900, t + 0.5);
+      bp.connect(env(c, out, t, 0.05, 2.2, 0.45));
+      const o = c.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(420, t);
+      o.frequency.exponentialRampToValueAtTime(760, t + 0.2);
+      o.frequency.exponentialRampToValueAtTime(380, t + 0.5);
+      o.connect(bp);
+      o.start(t); o.stop(t + 0.6);
+    },
+
+    // shop bell: inharmonic sine partials with a long ring
+    bell: (c, out, t) => [[1, 0.5, 1.6], [2.76, 0.25, 1.1], [5.4, 0.12, 0.6]].forEach(([m, peak, decay]) =>
+      tone(c, out, { t, f0: 880 * m, peak, decay })),
+
+    // power-up: fast rising square arpeggio
+    powerup: (c, out, t) => [262, 330, 392, 523, 659, 784, 1047, 1319].forEach((f, i) =>
+      tone(c, out, { t: t + i * 0.055, type: "square", f0: f, peak: 0.18, decay: 0.12 })),
+
+    // bubbles: three rising blips
+    bubble: (c, out, t) => [0, 0.09, 0.19].forEach((d, i) =>
+      tone(c, out, { t: t + d, f0: 260 + i * 90, f1: 900 + i * 250, glide: 0.07, peak: 1.2, decay: 0.1 })),
+
+    // ta-da fanfare: short stab, then a held major chord
+    tada: (c, out, t) => {
+      for (const [start, len] of [[0, 0.14], [0.18, 0.7]]) {
+        const bp = filter(c, "lowpass", 2400, 0.5);
+        bp.connect(env(c, out, t + start, 0.02, 0.28, len));
+        for (const f of [523, 659, 784, 1047]) {
+          const o = c.createOscillator();
+          o.type = "sawtooth";
+          o.frequency.value = f;
+          o.connect(bp);
+          o.start(t + start); o.stop(t + start + len + 0.05);
+        }
+      }
+    },
   };
   const NAMES = Object.keys(SOUNDS);
 

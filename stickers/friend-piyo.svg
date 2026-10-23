@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Piyo: round yellow chick (original KitsumiZen art) -->
+  <g stroke="#6b4a52" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M32 18 C28 11 24 9 22 5 C27 5 31 8 32 14 C33 8 37 5 42 5 C40 9 36 11 32 18 Z" fill="#ffd44d"/>
+  <ellipse cx="32" cy="37" rx="22" ry="19" fill="#ffe56a"/>
+  </g>
+  <ellipse cx="17.5" cy="42" rx="3.4" ry="2" fill="#ff8fa3" opacity=".65"/>
+  <ellipse cx="46.5" cy="42" rx="3.4" ry="2" fill="#ff8fa3" opacity=".65"/>
+  <path d="M20.3 37 Q23.5 32 26.7 37" fill="none" stroke="#3a2230" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M37.3 37 Q40.5 32 43.7 37" fill="none" stroke="#3a2230" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M28 43 Q32 50 36 43 Z" fill="#c2394b" stroke="#3a2230" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M30 46.4 Q32 45.6 34 46.4" fill="none" stroke="#ff8fa3" stroke-width="1.4" stroke-linecap="round"/>
+  <g stroke="#6b4a52" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M27.6 39 Q32 35.6 36.4 39 Q32 44.4 27.6 39 Z" fill="#ff9a3d"/>
+  <path d="M4 40 Q10 33 13 40 Q10 45 4 40 Z M60 40 Q54 33 51 40 Q54 45 60 40 Z" fill="#ffc531"/>
+  </g>
+</svg>

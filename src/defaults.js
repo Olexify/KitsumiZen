@@ -3,6 +3,8 @@ globalThis.KZ = (() => {
   // Every pointer the extension can draw. CSS pointers are styled in zen.css;
   // image pointers use an SVG from /pointers (or the user's own upload for "custom").
   //   scale  - size multiplier on top of the Size slider
+  //   ear    - ear tip: where the pointer is anchored when Anchor is "tip" (default top-left of the art for
+  //            other image pointers, or their hot spot); motion always turns around the center
   //   hot    - hot spot as a fraction of the box (where the real mouse sits)
   //   motion - default motion when Motion is "auto"
   //   faces  - which way the art looks (1 right, -1 left), used by face/hop motion
@@ -15,12 +17,26 @@ globalThis.KZ = (() => {
     glow: { label: "Glow", eased: true },
     arrow: { label: "Arrow", hot: [0.125, 0.09] },
     trail: { label: "Comet" },
-    "kitsumi-live": { label: "Live", img: "pointers/kitsumi-live.svg", live: true, scale: 2.6, motion: "sway" },
-    kitsumi: { label: "Kitsumi", img: "pointers/kitsumi.svg", scale: 2.4, motion: "hop", faces: -1 },
-    "kitsumi-head": { label: "Face", img: "pointers/kitsumi-head.svg", scale: 1.9, motion: "sway" },
-    "kitsumi-wink": { label: "Wink", img: "pointers/kitsumi-wink.svg", scale: 1.9, motion: "hop", faces: 1 },
-    "kitsumi-love": { label: "Smitten", img: "pointers/kitsumi-love.svg", scale: 1.9, motion: "hop", faces: 1 },
-    "kitsumi-sleepy": { label: "Sleepy", img: "pointers/kitsumi-sleepy.svg", scale: 1.9, motion: "sway" },
+    "kitsumi-live": { label: "Live", img: "pointers/kitsumi-live.svg", live: true, scale: 2.6, motion: "sway", ear: [0.06, 0.055] },
+    kitsumi: { label: "Kitsumi", img: "pointers/kitsumi.svg", scale: 2.4, motion: "hop", faces: -1, ear: [0.14, 0.02] },
+    "kitsumi-head": { label: "Face", img: "pointers/kitsumi-head.svg", scale: 1.9, motion: "sway", ear: [0.055, 0.055] },
+    "kitsumi-wink": { label: "Wink", img: "pointers/kitsumi-wink.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.055, 0.055] },
+    "kitsumi-love": { label: "Smitten", img: "pointers/kitsumi-love.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.055, 0.055] },
+    "kitsumi-sleepy": { label: "Sleepy", img: "pointers/kitsumi-sleepy.svg", scale: 1.9, motion: "sway", ear: [0.055, 0.055] },
+    "kitsumi-cool": { label: "Cool", img: "pointers/kitsumi-cool.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.055, 0.055] },
+    "kitsumi-lol": { label: "LOL", img: "pointers/kitsumi-lol.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.055, 0.055] },
+    "kitsumi-shock": { label: "Shocked", img: "pointers/kitsumi-shock.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.055, 0.055] },
+    "kitsumi-cry": { label: "Crying", img: "pointers/kitsumi-cry.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.055, 0.055] },
+    "kitsumi-pout": { label: "Pout", img: "pointers/kitsumi-pout.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.055, 0.055] },
+    "kitsumi-ninja": { label: "Shinobi", img: "pointers/kitsumi-ninja.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.055, 0.055] },
+    "kitsumi-party": { label: "Party", img: "pointers/kitsumi-party.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.055, 0.055] },
+    "friend-neko": { label: "Neko", img: "pointers/friend-neko.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.16, 0.07] },
+    "friend-usagi": { label: "Usagi", img: "pointers/friend-usagi.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.28, 0.04] },
+    "friend-tanuki": { label: "Tanuki", img: "pointers/friend-tanuki.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.15, 0.25] },
+    "friend-panda": { label: "Panda", img: "pointers/friend-panda.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.12, 0.2] },
+    "friend-piyo": { label: "Piyo", img: "pointers/friend-piyo.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.35, 0.08] },
+    "friend-kero": { label: "Kero", img: "pointers/friend-kero.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.2, 0.25] },
+    "friend-obake": { label: "Obake", img: "pointers/friend-obake.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.22, 0.2] },
     paw: { label: "Paw", img: "pointers/paw.svg", scale: 1.5, motion: "sway" },
     foxfire: { label: "Foxfire", img: "pointers/foxfire.svg", scale: 1.7, motion: "hop", faces: 1 },
     fan: { label: "Fan", img: "pointers/fan.svg", scale: 1.8, motion: "sway", hot: [0.11, 0.11] },
@@ -50,6 +66,13 @@ globalThis.KZ = (() => {
     "kitsumi-cry": { label: "Cry", img: "stickers/kitsumi-cry.svg" },
     "kitsumi-think": { label: "Hmm?", img: "stickers/kitsumi-think.svg" },
     "kitsumi-sleepy": { label: "Sleepy", img: "stickers/kitsumi-sleepy.svg" },
+    "friend-neko": { label: "Neko", img: "stickers/friend-neko.svg" },
+    "friend-usagi": { label: "Usagi", img: "stickers/friend-usagi.svg" },
+    "friend-tanuki": { label: "Tanuki", img: "stickers/friend-tanuki.svg" },
+    "friend-panda": { label: "Panda", img: "stickers/friend-panda.svg" },
+    "friend-piyo": { label: "Piyo", img: "stickers/friend-piyo.svg" },
+    "friend-kero": { label: "Kero", img: "stickers/friend-kero.svg" },
+    "friend-obake": { label: "Obake", img: "stickers/friend-obake.svg" },
     pow: { label: "POW!", img: "stickers/pow.svg" },
     wow: { label: "WOW!", img: "stickers/wow.svg" },
     sugoi: { label: "SUGOI!", img: "stickers/sugoi.svg" },
@@ -61,7 +84,21 @@ globalThis.KZ = (() => {
   // Default meme reactions; users can replace them (e.g. with their own brand lines).
   const WORDS = ["BONK!", "W", "SHEESH", "+1000 AURA", "NANI?!", "SUGOI!", "LET HIM COOK", "GG EZ",
     "OOF", "BRUH", "SKILL ISSUE", "NO WAY", "KAWAII~", "UwU", "POG", "BASED", "SO TRUE", "CRAZY"];
-  const SOUNDS = ["random", "pop", "bonk", "boing", "boom", "airhorn", "whoosh", "chime"];
+  // Emoji for reactions and the "Emoji" click effect. "mix" is the classic meme set.
+  const EMOJI_SETS = {
+    mix: ["😂", "🔥", "💯", "💥", "✨", "😳", "👀", "🤯", "🗿", "😭", "⚡", "🙏"],
+    party: ["🎉", "🎊", "🥳", "✨", "🎈", "🪩", "🍾", "🎁"],
+    love: ["❤️", "💖", "💘", "💕", "😍", "🥰", "💗", "💞"],
+    animals: ["🦊", "🐱", "🐶", "🐰", "🐼", "🐸", "🐧", "🦄"],
+    food: ["🍣", "🍜", "🍙", "🍡", "🍩", "🍓", "🍕", "🍔"],
+    spooky: ["👻", "🎃", "💀", "🦇", "🕷️", "🔮", "🧛", "👽"],
+    faces: ["😂", "🤣", "😭", "😳", "🤯", "🥲", "😎", "🗿"],
+    space: ["🚀", "🌙", "⭐", "🪐", "☄️", "🌌", "👾", "🛸"],
+    nature: ["🌸", "🍀", "🌈", "🔥", "💧", "⚡", "🌻", "🍁"],
+  };
+  const EMOJI_STYLES = ["burst", "fountain", "rise", "rain", "ring"];
+  const SOUNDS = ["random", "pop", "bonk", "boing", "boom", "airhorn", "whoosh", "chime",
+    "coin", "laser", "scratch", "sad", "rimshot", "meow", "bell", "powerup", "bubble", "tada"];
 
   const DEFAULTS = {
     enabled: true,
@@ -78,6 +115,14 @@ globalThis.KZ = (() => {
     cursorOpacity: 100, // percent
     cursorImage: "", // data: URL used by the "custom" pointer
     customHotspot: "center", // center | tip (top-left)
+    dizzy: "normal", // off | hard | normal | easy: how easily Live Kitsumi gets dizzy from circling
+    dizzyTime: 2, // seconds she stays dizzy
+    flipMode: "mirror", // mirror (point jumps to the other ear/side) | none (never turn around) | tip (turn around the point)
+    hopMode: "moving", // moving | always | click | off: when "hop" pointers jump
+    hopStop: 0.15, // seconds a hop pointer keeps jumping after the mouse stops (moving mode)
+    hopHeight: 100, // percent
+    hopSpeed: 100, // percent
+    anchor: "ear", // ear (top-left tip) | center: where the mouse point and particles sit on image pointers
     motion: "auto", // auto | none | face | hop | spin | sway
     particles: "none", // none | sparkles | petals | hearts
     clickEffect: "ripple", // none | ripple | burst | poof | petals | hearts | confetti | flowers
@@ -86,6 +131,11 @@ globalThis.KZ = (() => {
     // Meme tab: effects fired on click and/or the meme hotkey
     reaction: "none", // none | words | emoji | stickers | mix
     reactionWords: WORDS.join("\n"),
+    emojiSet: "mix", // mix | one of EMOJI_SETS | custom
+    emojiCustom: "😂🔥💯", // your own emoji for emojiSet "custom"
+    emojiCount: 8,
+    emojiSize: 100, // percent
+    emojiStyle: "burst", // burst | fountain | rise | rain | ring
     sound: "none", // none | one of SOUNDS
     soundVolume: 60,
     screenFx: "none", // none | shake | zoom
@@ -97,6 +147,20 @@ globalThis.KZ = (() => {
     captionBottom: "",
     sticker: "none", // none | random | key of STICKERS, shown in a corner of the player
     stickerShow: "always", // always | hotkey (pops in for stickerTime seconds)
+    pet: "none", // companion that lives on the page: none | one of PET_KEYS
+    petMode: "roam", // roam | follow | perch
+    petSize: 56,
+    petSleep: true,
+    combos: [ // chains of effects: one "<delay ms> <action> <argument>" per line
+      { name: "Epic fail", hotkey: "", steps: "0 sound rimshot\n0 fx shake\n120 words SKILL ISSUE\n450 sound sad" },
+      { name: "Hype", hotkey: "", steps: "0 sound airhorn\n0 click confetti\n0 fx zoom\n150 emoji party" },
+      { name: "Cute", hotkey: "", steps: "0 sound chime\n0 click hearts\n100 emoji love\n300 sticker random" },
+      { name: "Bonk", hotkey: "", steps: "0 sound bonk\n0 fx shake\n0 words BONK!\n0 click shockwave" },
+    ],
+    comboOnClick: "none", // name of a combo to run instead of the plain reaction / sound / screen effect
+    scenes: [], // saved setups: { name, data }
+    favorites: [], // pointer keys pinned at the top of the picker
+    cycleHotkey: "Alt+Shift+KeyC", // next pointer in the list
     stickerHotkey: "Alt+Shift+KeyS", // always: show / hide; hotkey: pop in. Random picks a new one.
     stickerTime: 3, // seconds visible in hotkey mode
     stickerEvery: 10, // seconds between changes for Random in always mode; 0 = keep
@@ -106,10 +170,27 @@ globalThis.KZ = (() => {
     stickerAnim: "bob", // none | bob | wiggle | pulse | spin
   };
 
+  // Characters that can be the companion pet.
+  const PET_KEYS = Object.keys(POINTERS).filter((k) => /^friend-/.test(k) || /^kitsumi-(head|wink|love|sleepy|cool|lol|shock|cry|pout|ninja|party)$/.test(k));
+  // Scenes: one click applies a bundle of settings. Hotkeys, uploaded images and the lists below are never part of one.
+  const NOT_IN_SCENE = ["combos", "comboOnClick", "hotkey", "fxHotkey", "cycleHotkey", "stickerHotkey", "cursorImage", "stickerImage", "scenes", "favorites"];
+  const SCENE_KEYS = () => Object.keys(DEFAULTS).filter((k) => !NOT_IN_SCENE.includes(k));
+  const OFF = { reaction: "none", sound: "none", screenFx: "none", clickEffect: "none", particles: "none", caption: false, sticker: "none",
+    pet: "none", lockClicks: false };
+  const BUILTIN_SCENES = [
+    { name: "Clean record", data: { ...OFF, enabled: true, hideSeek: true, hideSpeed: true, hideCaptions: true, hidePage: true, cursor: "system" } },
+    { name: "Tutorial", data: { ...OFF, cursor: "ring", cursorSize: 36, cursorOpacity: 90, idleHide: 0, clickEffect: "ripple", cursorColor: "#ffd400" } },
+    { name: "Kawaii", data: { ...OFF, cursor: "kitsumi-live", anchor: "ear", cursorSize: 24, particles: "sparkles", clickEffect: "petals", reaction: "stickers",
+      sound: "chime", soundVolume: 50, pet: "friend-neko", petMode: "follow" } },
+    { name: "Meme mode", data: { ...OFF, cursor: "dot", reaction: "mix", sound: "random", screenFx: "shake", clickEffect: "shockwave", fxOnClick: true,
+      lockClicks: true, emojiSet: "mix", emojiStyle: "burst" } },
+    { name: "Cozy pet", data: { ...OFF, cursor: "system", pet: "friend-panda", petMode: "roam", petSleep: true } },
+  ];
   const CURSORS = ["system", "hidden", ...Object.keys(POINTERS)];
   const MOTIONS = ["auto", "none", "face", "hop", "spin", "sway"];
   const PARTICLES = ["none", "sparkles", "petals", "hearts"];
-  const CLICKS = ["none", "ripple", "burst", "poof", "petals", "hearts", "confetti", "flowers"];
+  const CLICKS = ["none", "ripple", "burst", "poof", "petals", "hearts", "confetti", "flowers",
+    "shockwave", "stars", "bubbles", "fireworks", "emoji"];
   const text = (v, max, d = "") => (typeof v === "string" ? v.slice(0, max) : d);
   const IMAGE_RE = /^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/]+=*$/;
   const MAX_IMAGE = 3_000_000; // characters of data: URL (~2.2 MB file)
@@ -141,6 +222,14 @@ globalThis.KZ = (() => {
     s.cursorSize = clamp(s.cursorSize, 12, 56, DEFAULTS.cursorSize);
     s.cursorOpacity = clamp(s.cursorOpacity, 20, 100, DEFAULTS.cursorOpacity);
     s.customHotspot = oneOf(s.customHotspot, ["center", "tip"], DEFAULTS.customHotspot);
+    s.dizzy = oneOf(s.dizzy, ["off", "hard", "normal", "easy"], DEFAULTS.dizzy);
+    s.dizzyTime = clamp(s.dizzyTime, 0.5, 8, DEFAULTS.dizzyTime);
+    s.flipMode = oneOf(s.flipMode, ["mirror", "none", "tip"], DEFAULTS.flipMode);
+    s.hopMode = oneOf(s.hopMode, ["moving", "always", "click", "off"], DEFAULTS.hopMode);
+    s.hopStop = clamp(s.hopStop, 0.15, 5, DEFAULTS.hopStop);
+    s.hopHeight = clamp(s.hopHeight, 20, 250, DEFAULTS.hopHeight);
+    s.hopSpeed = clamp(s.hopSpeed, 50, 200, DEFAULTS.hopSpeed);
+    s.anchor = oneOf(s.anchor, ["ear", "center"], DEFAULTS.anchor);
     s.motion = oneOf(s.motion, MOTIONS, DEFAULTS.motion);
     s.particles = oneOf(s.particles, PARTICLES, DEFAULTS.particles);
     // v1.0 stored a boolean "ripple" instead of clickEffect.
@@ -151,6 +240,11 @@ globalThis.KZ = (() => {
 
     s.reaction = oneOf(s.reaction, ["none", "words", "emoji", "stickers", "mix"], DEFAULTS.reaction);
     s.reactionWords = text(s.reactionWords, 2000, DEFAULTS.reactionWords);
+    s.emojiSet = oneOf(s.emojiSet, [...Object.keys(EMOJI_SETS), "custom"], DEFAULTS.emojiSet);
+    s.emojiCustom = text(s.emojiCustom, 120, DEFAULTS.emojiCustom);
+    s.emojiCount = clamp(s.emojiCount, 3, 24, DEFAULTS.emojiCount);
+    s.emojiSize = clamp(s.emojiSize, 50, 250, DEFAULTS.emojiSize);
+    s.emojiStyle = oneOf(s.emojiStyle, EMOJI_STYLES, DEFAULTS.emojiStyle);
     s.sound = oneOf(s.sound, ["none", ...SOUNDS], DEFAULTS.sound);
     s.soundVolume = clamp(s.soundVolume, 0, 100, DEFAULTS.soundVolume);
     s.screenFx = oneOf(s.screenFx, ["none", "shake", "zoom"], DEFAULTS.screenFx);
@@ -162,6 +256,25 @@ globalThis.KZ = (() => {
     if (!validImage(s.stickerImage)) s.stickerImage = "";
     s.sticker = oneOf(s.sticker, ["none", "random", ...Object.keys(STICKERS)], DEFAULTS.sticker);
     s.stickerShow = oneOf(s.stickerShow, ["always", "hotkey"], DEFAULTS.stickerShow);
+    s.pet = oneOf(s.pet, ["none", ...PET_KEYS], DEFAULTS.pet);
+    s.petMode = oneOf(s.petMode, ["roam", "follow", "perch"], DEFAULTS.petMode);
+    s.petSize = clamp(s.petSize, 32, 140, DEFAULTS.petSize);
+    s.petSleep = s.petSleep !== false;
+    s.combos = Array.isArray(s.combos)
+      ? s.combos.filter((c) => c && typeof c.name === "string").slice(0, 8).map((c) => ({
+        name: c.name.trim().slice(0, 24) || "Combo",
+        hotkey: validHotkey(c.hotkey) ? c.hotkey : "",
+        steps: text(c.steps, 1200),
+      })) : DEFAULTS.combos;
+    if (!s.combos.some((c) => c.name === s.comboOnClick)) s.comboOnClick = "none";
+    s.scenes = Array.isArray(s.scenes)
+      ? s.scenes.filter((x) => x && typeof x.name === "string" && x.data && typeof x.data === "object").slice(0, 8).map((x) => ({
+        name: x.name.trim().slice(0, 24) || "Scene",
+        data: Object.fromEntries(Object.entries(x.data).filter(([k, v]) => SCENE_KEYS().includes(k) && ["string", "number", "boolean"].includes(typeof v))),
+      })) : [];
+    s.favorites = Array.isArray(s.favorites)
+      ? [...new Set(s.favorites.filter((k) => typeof k === "string" && k in POINTERS && k !== "custom"))].slice(0, 12) : [];
+    if (!validHotkey(s.cycleHotkey)) s.cycleHotkey = DEFAULTS.cycleHotkey;
     if (!validHotkey(s.stickerHotkey)) s.stickerHotkey = DEFAULTS.stickerHotkey;
     s.stickerTime = clamp(s.stickerTime, 1, 15, DEFAULTS.stickerTime);
     s.stickerEvery = clamp(s.stickerEvery, 0, 120, DEFAULTS.stickerEvery);
@@ -180,17 +293,45 @@ globalThis.KZ = (() => {
   }
 
   // Meme effects that fire on click / hotkey (caption and sticker are separate overlays).
-  const memeFx = (s) => s.reaction !== "none" || s.sound !== "none" || s.screenFx !== "none";
+  // The emoji to draw from: a preset, or the user's own (split into whole emoji, max 40).
+  function emojiList(s) {
+    if (s.emojiSet !== "custom") return EMOJI_SETS[s.emojiSet];
+    const seg = globalThis.Intl?.Segmenter ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s.emojiCustom)].map((x) => x.segment) : [...s.emojiCustom];
+    const list = seg.map((x) => x.trim()).filter(Boolean).slice(0, 40);
+    return list.length ? list : EMOJI_SETS.mix;
+  }
+  // Combo steps: "<ms> sound <name> | words <text> | emoji <set> | sticker <key> | fx shake|zoom | click <effect>".
+  function parseSteps(text) {
+    const out = [];
+    for (const line of String(text).split("\n")) {
+      const m = line.trim().match(/^(\d{1,4})\s+(sound|words|emoji|sticker|fx|click)(?:\s+(.*))?$/i);
+      if (!m) continue;
+      const kind = m[2].toLowerCase(), arg = (m[3] || "").trim();
+      const ok = {
+        sound: SOUNDS.includes(arg.toLowerCase()), words: true, emoji: arg.toLowerCase() in EMOJI_SETS || arg.toLowerCase() === "custom",
+        sticker: arg.toLowerCase() === "random" || (arg in STICKERS && arg !== "custom"), fx: arg === "shake" || arg === "zoom",
+        click: CLICKS.includes(arg.toLowerCase()) && arg.toLowerCase() !== "none",
+      }[kind];
+      if (ok) out.push({ at: Math.min(5000, Number(m[1])), kind, arg: kind === "words" ? arg.slice(0, 40) : arg.toLowerCase() === arg || kind === "sticker" ? arg : arg.toLowerCase() });
+      if (out.length >= 20) break;
+    }
+    return out;
+  }
+  const memeFx = (s) => s.reaction !== "none" || s.sound !== "none" || s.screenFx !== "none" || s.comboOnClick !== "none";
 
   // Layout for a pointer: box size, hot spot, effective motion and facing.
   function pointerLayout(s) {
     const p = POINTERS[s.cursor];
     if (!p) return null;
-    const hot = s.cursor === "custom" && s.customHotspot === "tip" ? [0, 0] : p.hot || [0.5, 0.5];
+    // Image pointers can sit on their top-left tip (or ear) while still moving as if centered.
+    const tip = p.ear || p.hot || (p.img ? [0.08, 0.08] : null);
+    const hot = tip ? (s.anchor === "ear" ? tip : [0.5, 0.5]) : s.cursor === "custom" && s.customHotspot === "tip" ? [0, 0] : p.hot || [0.5, 0.5];
     return {
       kind: "img" in p ? "img" : "css",
       size: Math.round(s.cursorSize * (p.scale || 1)),
       hot,
+      pivot: tip ? [0.5, 0.5] : hot, // motion (sway / hop / tilt) turns around this point
+      tipped: !!tip,
       motion: s.motion === "auto" ? p.motion || "none" : s.motion,
       faces: p.faces || 1,
       eased: !!p.eased,
@@ -200,6 +341,6 @@ globalThis.KZ = (() => {
 
   return {
     POINTERS, STICKERS, REACTION_STICKERS, DEFAULTS, CURSORS, MOTIONS, PARTICLES, CLICKS, SOUNDS,
-    normalize, pointerLayout, reactionWords, memeFx, hotkeyOf, validHotkey, validImage,
+    parseSteps, BUILTIN_SCENES, SCENE_KEYS, PET_KEYS, EMOJI_SETS, EMOJI_STYLES, emojiList, normalize, pointerLayout, reactionWords, memeFx, hotkeyOf, validHotkey, validImage,
   };
 })();

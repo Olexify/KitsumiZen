@@ -17,8 +17,8 @@ const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-v
 </body></html>`;
 
 (async () => {
-  // Unpacked extension ids are derived from the folder path.
-  const id = [...crypto.createHash("sha256").update(EXT).digest("hex").slice(0, 32)]
+  // Unpacked extension ids are derived from the folder path (UTF-16 on Windows).
+  const id = [...crypto.createHash("sha256").update(process.platform === "win32" ? Buffer.from(EXT, "utf16le") : EXT).digest("hex").slice(0, 32)]
     .map((c) => String.fromCharCode(97 + parseInt(c, 16))).join("");
   const ctx = await chromium.launchPersistentContext(
     fs.mkdtempSync(path.join(os.tmpdir(), "kz-e2e-")),
@@ -205,6 +205,18 @@ const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-v
     assert.ok(await player(() => document.getElementById("movie_player").classList.contains("kz-zoom")), "dramatic zoom starts");
     assert.equal(await q(() => getComputedStyle(document.querySelector(".html5-video-container")).animationName), "kz-zoom", "zoom animates the video container");
 
+    // popup "Try it" fires the effects on the video without a click
+    await set({ reaction: "words" }); await settle();
+    const tried = await pop.evaluate(async () => {
+      for (const tab of await chrome.tabs.query({})) { // tab urls are hidden without the tabs permission
+        const res = await chrome.tabs.sendMessage(tab.id, { kz: "test" }).catch(() => null);
+        if (res?.ok) return true;
+      }
+      return false;
+    });
+    assert.equal(tried, true, "Try it reports success");
+    assert.ok(["HELLO KITSUMI", "SECOND"].includes(await q(() => document.querySelector(".kz-word")?.textContent)), "Try it pops the reaction");
+
     await set({ reaction: "emoji", screenFx: "shake" }); await settle();
     await p.mouse.down(); await p.mouse.up();
     assert.equal(await q(() => document.querySelectorAll(".kz-p-emoji").length), 8, "emoji burst");
@@ -297,15 +309,102 @@ const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-v
       }
     }
     assert.ok(await q(() => window.dz > 0), "circling fast makes her dizzy (head spin)");
+    // sensitivity: "off" never gets dizzy, "easy" needs far less circling
+    await set({ dizzy: "off" }); await settle();
+    await p.waitForTimeout(2500);
+    await q(() => { window.dz = 0; });
+    for (let loop = 0; loop < 4; loop++) {
+      for (let i = 0; i <= 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        await p.mouse.move(320 + Math.cos(a) * 80, 180 + Math.sin(a) * 80);
+        await p.waitForTimeout(16);
+      }
+    }
+    assert.equal(await q(() => window.dz), 0, "dizzy 'never' ignores circling");
+    await set({ dizzy: "easy", dizzyTime: 1 }); await settle();
+    await q(() => { window.dz = 0; });
+    for (let i = 0; i <= 12; i++) { // a bit less than one loop
+      const a = (i / 16) * Math.PI * 2;
+      await p.mouse.move(320 + Math.cos(a) * 80, 180 + Math.sin(a) * 80);
+      await p.waitForTimeout(16);
+    }
+    assert.ok(await q(() => window.dz > 0), "dizzy 'easy' reacts to under one loop");
+    await set({ dizzy: "normal", dizzyTime: 2 }); await settle();
     await set({ cursor: "system" }); await settle();
 
     // more click particles
     await set({ cursor: "dot" }); await settle();
-    for (const [effect, cls] of [["petals", ".kz-p-petal"], ["hearts", ".kz-p-heart"], ["confetti", ".kz-p-confetti"], ["flowers", ".kz-p-flower"]]) {
+    for (const [effect, cls] of [["petals", ".kz-p-petal"], ["hearts", ".kz-p-heart"], ["confetti", ".kz-p-confetti"], ["flowers", ".kz-p-flower"],
+      ["stars", ".kz-p-star"], ["bubbles", ".kz-p-bubble"]]) {
       await set({ clickEffect: effect }); await settle();
       await p.mouse.move(300, 180); await p.mouse.move(305, 182); await p.mouse.down(); await p.mouse.up();
       assert.ok(await q((c) => document.querySelectorAll(c).length, cls) >= 8, `${effect} click burst`);
     }
+    // next-pointer hotkey
+    await set({ cursor: "kitsumi" }); await settle();
+    await p.keyboard.press("Alt+Shift+C");
+    await until(async () => (await stored("cursor")) === "kitsumi-head", "cycle hotkey moves to the next pointer");
+    await set({ cursor: "dot" }); await settle();
+
+    // hop behavior
+    const anim = () => q(() => getComputedStyle(document.querySelector(".kz-anim")).animationName);
+    await set({ cursor: "kitsumi", clickEffect: "none", motion: "auto", hopMode: "always", hopHeight: 150, hopSpeed: 120 }); await settle();
+    assert.equal(await anim(), "kz-hop", "hop mode 'always' hops without moving");
+    assert.equal(await q(() => document.querySelector(".kz-cursor").style.getPropertyValue("--kz-hop-h")), "1.5", "hop height is applied");
+    await set({ hopMode: "off" }); await settle();
+    assert.notEqual(await anim(), "kz-hop", "hop mode 'off' never hops");
+    await set({ hopMode: "click" }); await settle();
+    await p.mouse.move(300, 180); await p.mouse.move(305, 182); await p.waitForTimeout(300);
+    assert.notEqual(await anim(), "kz-hop", "click mode: no hop while moving");
+    await p.mouse.down();
+    assert.equal(await anim(), "kz-hop", "click mode: hops when clicked");
+    await p.mouse.up();
+    await set({ hopMode: "moving", hopStop: 1, hopHeight: 100, hopSpeed: 100 }); await settle();
+    await p.mouse.move(320, 190); await p.mouse.move(325, 195);
+    await p.waitForTimeout(500);
+    assert.equal(await anim(), "kz-hop", "keeps hopping for a while after the mouse stops");
+    await p.waitForTimeout(900);
+    assert.notEqual(await anim(), "kz-hop", "stops hopping after the delay");
+    await set({ hopStop: 0.15, cursor: "dot" }); await settle();
+
+    // turning around: the point mirrors to the other side, or never turns
+    const hx = () => q(() => Number(document.querySelector(".kz-cursor").style.getPropertyValue("--kz-hx")));
+    await set({ cursor: "kitsumi-head", motion: "face", flipMode: "mirror", hopMode: "moving" }); await settle();
+    await p.mouse.move(400, 200); await p.mouse.move(300, 200, { steps: 6 }); await p.waitForTimeout(200);
+    const left = await hx();
+    await p.mouse.move(420, 200, { steps: 8 }); await p.waitForTimeout(300);
+    const right = await hx();
+    assert.ok(Math.abs(left + right - 1) < 0.001 && left !== right, "mirror mode: the point swaps to the symmetric spot");
+    await set({ flipMode: "none" }); await settle();
+    await p.mouse.move(300, 200, { steps: 8 }); await p.waitForTimeout(300);
+    assert.equal(await q(() => document.querySelector(".kz-flip").style.getPropertyValue("--kz-flip")), "1", "no-turn mode never flips");
+    await set({ flipMode: "mirror", motion: "auto", cursor: "dot" }); await settle();
+
+    // companion pet
+    await set({ pet: "friend-neko", petMode: "perch", petSize: 60, cursor: "system" }); await settle();
+    assert.equal(await q(() => document.querySelectorAll(".kz-pet").length), 1, "pet appears");
+    assert.ok((await q(() => document.querySelector(".kz-pet img").getAttribute("src"))).endsWith("pointers/friend-neko.svg"), "pet wears its art");
+    await until(() => q(() => { const r = document.querySelector(".kz-pet").getBoundingClientRect(); return r.right > innerWidth - 40 && r.bottom > innerHeight - 40; }), "pet walks to the corner", 12000);
+    const pc = await q(() => { const r = document.querySelector(".kz-pet").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await p.mouse.move(pc[0], pc[1]); await p.mouse.down(); await p.mouse.up();
+    assert.ok(await q(() => document.querySelectorAll(".kz-pet-heart").length) >= 4, "clicking the pet shows hearts");
+    assert.equal(await q(() => document.querySelector(".kz-pet-body").classList.contains("hop")), true, "pet hops on click");
+    await set({ pet: "none" }); await settle();
+    assert.equal(await q(() => document.querySelectorAll(".kz-pet").length), 0, "pet leaves when turned off");
+    await set({ cursor: "dot" }); await settle();
+
+    // newer click effects, and emoji from the user's own set
+    await set({ clickEffect: "shockwave" }); await settle();
+    await p.mouse.move(300, 180); await p.mouse.move(305, 182); await p.mouse.down(); await p.mouse.up();
+    assert.equal(await q(() => document.querySelectorAll(".kz-shock").length), 2, "shockwave is a double ring");
+    await set({ clickEffect: "fireworks" }); await settle();
+    await p.mouse.move(300, 180); await p.mouse.move(305, 182); await p.mouse.down(); await p.mouse.up();
+    await p.waitForTimeout(300);
+    assert.ok(await q(() => document.querySelectorAll(".kz-p-sparkle").length) >= 20, "fireworks fire two bursts");
+    await set({ clickEffect: "emoji", emojiSet: "custom", emojiCustom: "🦊🍣", emojiCount: 6, emojiStyle: "ring" }); await settle();
+    await p.mouse.move(300, 180); await p.mouse.move(305, 182); await p.mouse.down(); await p.mouse.up();
+    assert.deepEqual(await q(() => [...document.querySelectorAll(".kz-p-emoji")].map((e) => e.textContent)),
+      ["🦊", "🍣", "🦊", "🍣", "🦊", "🍣"], "emoji click effect uses the custom set");
     await set({ cursor: "system", clickEffect: "ripple" }); await settle();
 
     // every bundled image loads
@@ -322,6 +421,36 @@ const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-v
     await pop.click('.tile[title="Shuriken"]');
     await until(async () => (await stored("cursor")) === "shuriken", "picker saves the choice");
     assert.equal(await pop.getAttribute('.tile[title="Shuriken"]', "aria-checked"), "true", "picked tile is marked");
+    // popup remembers its scroll position per tab
+    await pop.evaluate(() => { document.scrollingElement.scrollTop = 120; });
+    await pop.waitForTimeout(400);
+    await pop.reload();
+    await pop.waitForTimeout(400);
+    assert.ok(await pop.evaluate(() => document.scrollingElement.scrollTop) > 50 || await pop.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight), "scroll position restored");
+
+    // sections fold and stay folded
+    await pop.click('.tabs button[data-tab="meme"]');
+    await pop.click('#tab-meme h2.fold:has-text("Emoji")');
+    assert.equal(await pop.isVisible("#emojiSet"), false, "folding hides a section");
+    await pop.reload();
+    await pop.click('.tabs button[data-tab="meme"]');
+    assert.equal(await pop.isVisible("#emojiSet"), false, "folded state is remembered");
+    await pop.click('#tab-meme h2.fold:has-text("Emoji")');
+    assert.equal(await pop.isVisible("#emojiSet"), true, "unfolding shows it again");
+    await pop.click('.tabs button[data-tab="pointer"]');
+
+    // favorites and search
+    await pop.hover('.tile[title="Panda"]');
+    await pop.click('.tile[title="Panda"] .star');
+    await until(async () => (await stored("favorites"))?.includes("friend-panda"), "star saves a favorite");
+    assert.equal(await pop.evaluate(() => document.querySelector(".gridlabel").textContent), "Favorites", "favorites group comes first");
+    await pop.fill("#pointerSearch", "bunny");
+    assert.deepEqual(await pop.evaluate(() => [...document.querySelectorAll("#grid .tile")].map((t) => t.title)), ["Usagi"], "search filters tiles");
+    await pop.fill("#pointerSearch", "");
+    await pop.click('.tile[title="Panda"] .star');
+    await until(async () => (await stored("favorites")).length === 0, "star toggles a favorite off");
+    assert.equal(await stored("cursor"), "shuriken", "starring does not change the pointer");
+
     await pop.setInputFiles("#file", { name: "me.png", mimeType: "image/png", buffer: Buffer.from(makePng(600, 300).split(",")[1], "base64") });
     await until(async () => (await stored("cursorImage")).startsWith("data:image/png"), "uploaded image saved");
     assert.equal(await stored("cursor"), "custom", "upload selects the custom pointer");
@@ -340,9 +469,46 @@ const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-v
     await until(async () => (await stored("sticker")) === "pow", "sticker picker saves");
     await pop.fill("#captionTop", "top text");
     await until(async () => (await stored("captionTop")) === "top text", "caption saves");
-    assert.deepEqual(await pop.evaluate(() => KZSound.NAMES.map((n) => KZSound.play(n, 5))),
-      ["pop", "bonk", "boing", "boom", "airhorn", "whoosh", "chime"], "every sound synthesizes without errors");
+    const played = await pop.evaluate(() => [KZSound.NAMES, KZSound.NAMES.map((n) => KZSound.play(n, 5))]);
+    assert.ok(played[0].length >= 17, "all sounds registered");
+    assert.deepEqual(played[1], played[0], "every sound synthesizes without errors");
     await pop.click("#testSound");
+
+    // combos: built-ins exist, can be edited, bound and chosen for clicks
+    await pop.click('.tabs button[data-tab="meme"]');
+    assert.equal(await pop.evaluate(() => document.querySelectorAll("#comboPick option").length), 5, "four built-in combos plus New");
+    await pop.selectOption("#comboOnClick", "Bonk");
+    await until(async () => (await stored("comboOnClick")) === "Bonk", "combo for click saves");
+    await pop.selectOption("#comboPick", "new");
+    await until(async () => (await stored("combos")).length === 5, "new combo is added");
+    await pop.fill("#comboSteps", "0 words HELLO COMBO\n50 emoji party\n100 click stars");
+    await until(async () => (await stored("combos"))[4].steps.includes("HELLO COMBO"), "combo steps save");
+    await pop.fill("#comboName", "Mine");
+    await until(async () => (await stored("combos"))[4].name === "Mine", "combo renames");
+    await set({ comboOnClick: "Mine", fxOnClick: true, lockClicks: false, enabled: true, scope: "always", emojiCount: 8, cursor: "dot", reaction: "none", sound: "none", screenFx: "none", clickEffect: "none" }); await settle();
+    const before = await q(() => document.querySelectorAll(".kz-p-emoji").length);
+    await p.mouse.move(300, 180); await p.mouse.move(305, 182); await p.mouse.down(); await p.mouse.up();
+    await p.waitForTimeout(400);
+    assert.equal(await q(() => document.querySelector(".kz-word")?.textContent), "HELLO COMBO", "combo shows its words on click");
+    assert.ok(await q(() => document.querySelectorAll(".kz-p-emoji").length) - before >= 8, "combo emoji step fires later");
+    assert.ok(await q(() => document.querySelectorAll(".kz-p-star").length) >= 8, "combo click step fires later");
+    await pop.click("#comboDelete");
+    await until(async () => (await stored("combos")).length === 4 && (await stored("comboOnClick")) === "none", "deleting the combo clears the click choice");
+    await pop.click('.tabs button[data-tab="general"]');
+
+    // scenes: built-in apply, own setups save and delete
+    await pop.click('.tabs button[data-tab="general"]');
+    await pop.click('#scenes .chip:has-text("Kawaii")');
+    await until(async () => (await stored("cursor")) === "kitsumi-live" && (await stored("pet")) === "friend-neko", "built-in scene applies");
+    await pop.fill("#sceneName", "My setup");
+    await pop.click("#sceneSave");
+    await until(async () => (await stored("scenes"))?.[0]?.name === "My setup", "scene saves");
+    await pop.click('#scenes .chip:has-text("Clean record")');
+    await until(async () => (await stored("cursor")) === "system", "another scene replaces the settings");
+    await pop.click('#scenes .chip:has-text("My setup")');
+    await until(async () => (await stored("cursor")) === "kitsumi-live", "saved scene restores the settings");
+    await pop.click('#scenes .chip:has-text("My setup") .chip-x');
+    await until(async () => (await stored("scenes")).length === 0, "saved scene deletes");
 
     console.log("e2e: all checks passed");
   } finally {

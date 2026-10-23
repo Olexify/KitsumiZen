@@ -1,0 +1,40 @@
+/* Companion pet (pet.js): fixed to the viewport, never takes clicks. */
+.kz-pet {
+  position: fixed; left: 0; top: 0; z-index: 2147483646;
+  width: var(--kz-pet-size, 56px); height: var(--kz-pet-size, 56px);
+  pointer-events: none; will-change: transform;
+}
+.kz-pet-body { position: absolute; inset: 0; transform: scaleX(var(--kz-pet-face, 1)); transition: transform .2s cubic-bezier(.3, 1.5, .5, 1); }
+.kz-pet img {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; padding: 0; border: 0;
+  object-fit: contain; user-select: none; -webkit-user-drag: none; transform-origin: 50% 90%;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .4));
+}
+.kz-pet[data-state="idle"] img { animation: kz-pet-breathe 3.2s ease-in-out infinite; }
+.kz-pet[data-state="walk"] img { animation: kz-pet-walk .34s ease-in-out infinite; }
+.kz-pet[data-state="sleep"] img { animation: kz-pet-sleep 3.8s ease-in-out infinite; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .4)) saturate(.7) brightness(.9); }
+.kz-pet-body.hop { animation: kz-pet-hop .5s cubic-bezier(.3, .8, .4, 1); }
+
+@keyframes kz-pet-breathe { 50% { transform: scale(1.03, .97); } }
+@keyframes kz-pet-walk { 0%, 100% { transform: translateY(0) rotate(-4deg) scale(1.03, .96); } 50% { transform: translateY(-14%) rotate(4deg) scale(.97, 1.04); } }
+@keyframes kz-pet-sleep { 0%, 100% { transform: translateY(6%) rotate(9deg) scale(1.02, .94); } 50% { transform: translateY(6%) rotate(9deg) scale(1, .98); } }
+@keyframes kz-pet-hop { 0% { transform: translateY(0); } 35% { transform: translateY(-34%) scale(.94, 1.08); } 70% { transform: translateY(0) scale(1.08, .9); } 100% { transform: none; } }
+
+.kz-pet-zzz {
+  position: absolute; left: 62%; top: -6%; font: 700 calc(var(--kz-pet-size, 56px) * .22)/1 system-ui, sans-serif;
+  color: #fff; letter-spacing: .1em; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+  animation: kz-pet-z 2.4s ease-in-out infinite; transform: scaleX(var(--kz-pet-face, 1));
+}
+.kz-pet-zzz[hidden] { display: none; }
+@keyframes kz-pet-z { 0% { opacity: 0; translate: 0 6px; } 30% { opacity: 1; } 100% { opacity: 0; translate: 8px -14px; } }
+
+.kz-pet-heart {
+  position: absolute; left: 50%; top: 10%; font: calc(var(--kz-pet-size, 56px) * .3)/1 system-ui, sans-serif;
+  color: #ff4f8b; text-shadow: 0 1px 3px rgba(0, 0, 0, .4); opacity: 0;
+  animation: kz-pet-heart 1s ease-out forwards;
+}
+@keyframes kz-pet-heart {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(.4); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -90px) scale(1.1); }
+}
