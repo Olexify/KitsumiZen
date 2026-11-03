@@ -4,6 +4,8 @@ A small browser extension for **Chrome** and **Firefox** that hides the YouTube 
 Use it for screen recording, presentations, screenshots, or distraction-free viewing. When you want the opposite,
 it can also add fun: decorative pointers, meme reactions, sound effects, captions and stickers for recordings and ads.
 
+Separate from the main Kitsumi language-learning extension.
+
 It does **not** replace or redesign the player. It injects CSS that hides the visual chrome and draws its own
 layers on top, so YouTube's player, keyboard shortcuts (space, `k`, `f`, arrows, `c`, …) and SPA navigation keep working.
 
