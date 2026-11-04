@@ -50,8 +50,8 @@ for (const key of globalThis.KZ.PET_KEYS) {
   $("pet").appendChild(o);
 }
 const SIMPLE = ["enabled", "scope", "hideSeek", "hideSpeed", "hideCaptions", "hidePage",
-  "cursorColor", "cursorSize", "cursorOpacity", "customHotspot", "anchor", "dizzy", "dizzyTime", "flipMode", "hopMode", "hopStop", "hopHeight", "hopSpeed", "motion", "particles", "clickEffect", "idleHide",
-  "comboOnClick", "pet", "petMode", "petSize", "petSleep", "reaction", "reactionWords", "emojiSet", "emojiCustom", "emojiCount", "emojiSize", "emojiStyle", "sound", "soundVolume", "screenFx", "fxOnClick", "lockClicks",
+  "cursorColor", "cursorSize", "cursorOpacity", "customHotspot", "anchor", "liveReact", "dizzy", "dizzyTime", "flipMode", "hopMode", "hopStop", "hopHeight", "hopSpeed", "motion", "particles", "clickEffect", "idleHide",
+  "perf", "comboOnClick", "pet", "petMode", "petSize", "petSleep", "reaction", "reactionWords", "emojiSet", "emojiCustom", "emojiCount", "emojiSize", "emojiStyle", "sound", "soundVolume", "screenFx", "fxOnClick", "lockClicks",
   "caption", "captionTop", "captionBottom", "stickerPos", "stickerSize", "stickerAnim",
   "stickerShow", "stickerTime", "stickerEvery"];
 for (const key of SIMPLE) {
@@ -417,16 +417,21 @@ const EVERYWHERE = {
   excludeMatches: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
   js: ["src/defaults.js", "src/sounds.js", "src/meme.js", "src/pet.js", "src/content.js"],
   css: ["src/pointer.css", "src/pet.css"],
-  runAt: "document_start",
-  allFrames: true,
+  runAt: "document_idle",
+  allFrames: false,
 };
-async function registerEverywhere() {
+async function registerEverywhere(frames = S.embedded) {
   const have = await api.scripting.getRegisteredContentScripts({ ids: [EVERYWHERE.id] });
-  if (!have.length) await api.scripting.registerContentScripts([EVERYWHERE]);
+  if (have.length && have[0].allFrames === frames) return;
+  if (have.length) await api.scripting.unregisterContentScripts({ ids: [EVERYWHERE.id] });
+  await api.scripting.registerContentScripts([{ ...EVERYWHERE, allFrames: frames }]);
 }
 async function unregisterEverywhere() {
   try { await api.scripting.unregisterContentScripts({ ids: [EVERYWHERE.id] }); } catch (_) { /* not registered */ }
 }
+$("embedded").addEventListener("change", () => {
+  if (S.pointerArea === "everywhere") registerEverywhere($("embedded").checked).then(() => flash("Reload open tabs to apply."));
+});
 $("pointerArea").addEventListener("change", (e) => {
   const area = e.target.value;
   if (area !== "everywhere") {
@@ -479,6 +484,7 @@ function render() {
   $("stickerEveryRow").hidden = !(S.sticker === "random" && S.stickerShow === "always");
   $("removeImage").hidden = !S.cursorImage;
   $("hotspotRow").hidden = S.cursor !== "custom";
+  $("liveRow").hidden = !pointerLayout(S)?.live;
   $("dizzyRow").hidden = !pointerLayout(S)?.live;
   $("dizzyTimeRow").hidden = !pointerLayout(S)?.live || S.dizzy === "off";
   const turns = ["hop", "face"].includes(pointerLayout(S)?.motion);

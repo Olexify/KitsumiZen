@@ -33,6 +33,12 @@
     <label class="row"><span>Hold-to-speed 2x</span><input type="checkbox" id="hideSpeed"></label>
     <label class="row"><span>Captions</span><input type="checkbox" id="hideCaptions"></label>
     <label class="row"><span>Rest of the page</span><input type="checkbox" id="hidePage"></label>
+    <h2>Performance</h2>
+    <label class="row"><span>Effects quality</span>
+      <select id="perf"><option value="quality">Smooth and pretty</option><option value="balanced">Balanced</option><option value="light">Light (saves battery)</option></select>
+    </label>
+    <label class="row"><span>Also in embedded frames</span><input type="checkbox" id="embedded"></label>
+    <p class="note">Light uses fewer particles, no shadows, no blinking or breathing and a calmer pet. "Embedded frames" is only for pointers on other websites: it costs more on pages with many ads or videos.</p>
   </section>
 
   <section id="tab-pointer" role="tabpanel" hidden>
@@ -64,6 +70,9 @@
         <option value="face">Face direction</option><option value="hop">Hop &amp; face</option>
         <option value="spin">Spin</option><option value="sway">Sway</option>
       </select>
+    </label>
+    <label class="row" id="liveRow"><span>Live Kitsumi reactions</span>
+      <select id="liveReact"><option value="full">All moods and interactions</option><option value="basic">Basic only</option><option value="off">Calm (eye only)</option></select>
     </label>
     <label class="row" id="dizzyRow"><span>Gets dizzy when circled</span>
       <select id="dizzy"><option value="off">Never</option><option value="hard">Hard to make dizzy</option><option value="normal">Normal</option><option value="easy">Very easily</option></select>

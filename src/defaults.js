@@ -30,13 +30,13 @@ globalThis.KZ = (() => {
     "kitsumi-pout": { label: "Pout", img: "pointers/kitsumi-pout.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.055, 0.055] },
     "kitsumi-ninja": { label: "Shinobi", img: "pointers/kitsumi-ninja.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.055, 0.055] },
     "kitsumi-party": { label: "Party", img: "pointers/kitsumi-party.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.055, 0.055] },
-    "friend-neko": { label: "Neko", img: "pointers/friend-neko.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.16, 0.07] },
-    "friend-usagi": { label: "Usagi", img: "pointers/friend-usagi.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.28, 0.04] },
-    "friend-tanuki": { label: "Tanuki", img: "pointers/friend-tanuki.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.15, 0.25] },
-    "friend-panda": { label: "Panda", img: "pointers/friend-panda.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.12, 0.2] },
-    "friend-piyo": { label: "Piyo", img: "pointers/friend-piyo.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.35, 0.08] },
-    "friend-kero": { label: "Kero", img: "pointers/friend-kero.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.2, 0.25] },
-    "friend-obake": { label: "Obake", img: "pointers/friend-obake.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.22, 0.2] },
+    "friend-neko": { label: "Neko", img: "pointers/friend-neko.svg", blink: "pointers/friend-neko-blink.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.16, 0.07] },
+    "friend-usagi": { label: "Usagi", img: "pointers/friend-usagi.svg", blink: "pointers/friend-usagi-blink.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.28, 0.04] },
+    "friend-tanuki": { label: "Tanuki", img: "pointers/friend-tanuki.svg", blink: "pointers/friend-tanuki-blink.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.15, 0.25] },
+    "friend-panda": { label: "Panda", img: "pointers/friend-panda.svg", blink: "pointers/friend-panda-blink.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.12, 0.2] },
+    "friend-piyo": { label: "Piyo", img: "pointers/friend-piyo.svg", blink: "pointers/friend-piyo-blink.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.35, 0.08] },
+    "friend-kero": { label: "Kero", img: "pointers/friend-kero.svg", blink: "pointers/friend-kero-blink.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.2, 0.25] },
+    "friend-obake": { label: "Obake", img: "pointers/friend-obake.svg", blink: "pointers/friend-obake-blink.svg", scale: 1.9, motion: "hop", faces: 1, ear: [0.22, 0.2] },
     paw: { label: "Paw", img: "pointers/paw.svg", scale: 1.5, motion: "sway" },
     foxfire: { label: "Foxfire", img: "pointers/foxfire.svg", scale: 1.7, motion: "hop", faces: 1 },
     fan: { label: "Fan", img: "pointers/fan.svg", scale: 1.8, motion: "sway", hot: [0.11, 0.11] },
@@ -115,6 +115,9 @@ globalThis.KZ = (() => {
     cursorOpacity: 100, // percent
     cursorImage: "", // data: URL used by the "custom" pointer
     customHotspot: "center", // center | tip (top-left)
+    perf: "balanced", // quality | balanced | light: how much the effects may cost (CPU / battery)
+    embedded: false, // pointer / pet on other sites also inside embedded frames (costs more on ad-heavy pages)
+    liveReact: "full", // full | basic | off: which moods Live Kitsumi shows
     dizzy: "normal", // off | hard | normal | easy: how easily Live Kitsumi gets dizzy from circling
     dizzyTime: 2, // seconds she stays dizzy
     flipMode: "mirror", // mirror (point jumps to the other ear/side) | none (never turn around) | tip (turn around the point)
@@ -186,6 +189,13 @@ globalThis.KZ = (() => {
       lockClicks: true, emojiSet: "mix", emojiStyle: "burst" } },
     { name: "Cozy pet", data: { ...OFF, cursor: "system", pet: "friend-panda", petMode: "roam", petSleep: true } },
   ];
+  // Performance levels. cap: particles alive at once; gap: trail spacing multiplier; burst: click-burst size multiplier;
+  // shadow: drop shadows on pointers and pets; life: blinking, breathing and "z z z"; fps: pet walking frame rate.
+  const PERF = {
+    quality: { cap: 64, gap: 1, burst: 1, shadow: true, life: true, fps: 60 },
+    balanced: { cap: 48, gap: 1.3, burst: 1, shadow: true, life: true, fps: 60 },
+    light: { cap: 20, gap: 2.5, burst: 0.6, shadow: false, life: false, fps: 30 },
+  };
   const CURSORS = ["system", "hidden", ...Object.keys(POINTERS)];
   const MOTIONS = ["auto", "none", "face", "hop", "spin", "sway"];
   const PARTICLES = ["none", "sparkles", "petals", "hearts"];
@@ -222,6 +232,9 @@ globalThis.KZ = (() => {
     s.cursorSize = clamp(s.cursorSize, 12, 56, DEFAULTS.cursorSize);
     s.cursorOpacity = clamp(s.cursorOpacity, 20, 100, DEFAULTS.cursorOpacity);
     s.customHotspot = oneOf(s.customHotspot, ["center", "tip"], DEFAULTS.customHotspot);
+    s.perf = oneOf(s.perf, Object.keys(PERF), DEFAULTS.perf);
+    s.embedded = s.embedded === true;
+    s.liveReact = oneOf(s.liveReact, ["full", "basic", "off"], DEFAULTS.liveReact);
     s.dizzy = oneOf(s.dizzy, ["off", "hard", "normal", "easy"], DEFAULTS.dizzy);
     s.dizzyTime = clamp(s.dizzyTime, 0.5, 8, DEFAULTS.dizzyTime);
     s.flipMode = oneOf(s.flipMode, ["mirror", "none", "tip"], DEFAULTS.flipMode);
@@ -293,6 +306,43 @@ globalThis.KZ = (() => {
   }
 
   // Meme effects that fire on click / hotkey (caption and sticker are separate overlays).
+  // Flies a particle element with the Web Animations API. Explicit transforms are much cheaper for the
+  // browser than CSS keyframes built from var()s (which cost a style recalculation per particle).
+  // Values are numbers (px / deg / seconds); resolves when the animation ends.
+  function fly(e, { x, y, dx = 0, dy = 0, r = 0, s0 = 1, s1 = 0.2, o0 = 1, d = 0.8, ease = "cubic-bezier(.2,.7,.4,1)" }) {
+    e.classList.add("kz-w");
+    return e.animate([
+      { transform: `translate(${x}px, ${y}px) rotate(0deg) scale(${s0})`, opacity: o0 },
+      { transform: `translate(${x + dx}px, ${y + dy}px) rotate(${r}deg) scale(${s1})`, opacity: 0 },
+    ], { duration: d * 1000, easing: ease, fill: "forwards" }).finished.catch(() => {});
+  }
+
+  // Blinking: an eyes-shut copy of the art sits on top of the <img> and is faded in for a moment every few seconds.
+  // Changing an opacity is nearly free, unlike swapping the SVG (re-decode and re-raster of a filtered image) or an
+  // animation inside the SVG (repainted all the time). Pass shut = "" to stop blinking and remove the copy.
+  const blinks = new WeakMap();
+  function blink(img, shut) {
+    let s = blinks.get(img);
+    if (s) {
+      clearTimeout(s.t);
+      if (!shut || s.shut !== shut) { s.ov.remove(); blinks.delete(img); s = null; }
+    }
+    if (!shut || !img.parentNode) return;
+    if (!s) {
+      const ov = img.cloneNode(false);
+      ov.removeAttribute("class");
+      ov.className = img.className;
+      ov.classList.remove("b");
+      ov.src = shut;
+      ov.style.cssText = "opacity:0;filter:none;animation:none";
+      img.after(ov);
+      s = { ov, shut, t: 0 };
+      blinks.set(img, s);
+    } else if (!s.ov.isConnected) img.after(s.ov);
+    const wait = () => { s.t = setTimeout(() => { s.ov.style.opacity = 1; s.t = setTimeout(() => { s.ov.style.opacity = 0; wait(); }, 140); }, 2500 + Math.random() * 3500); };
+    wait();
+  }
+
   // The emoji to draw from: a preset, or the user's own (split into whole emoji, max 40).
   function emojiList(s) {
     if (s.emojiSet !== "custom") return EMOJI_SETS[s.emojiSet];
@@ -341,6 +391,6 @@ globalThis.KZ = (() => {
 
   return {
     POINTERS, STICKERS, REACTION_STICKERS, DEFAULTS, CURSORS, MOTIONS, PARTICLES, CLICKS, SOUNDS,
-    parseSteps, BUILTIN_SCENES, SCENE_KEYS, PET_KEYS, EMOJI_SETS, EMOJI_STYLES, emojiList, normalize, pointerLayout, reactionWords, memeFx, hotkeyOf, validHotkey, validImage,
+    parseSteps, BUILTIN_SCENES, SCENE_KEYS, PERF, blink, fly, PET_KEYS, EMOJI_SETS, EMOJI_STYLES, emojiList, normalize, pointerLayout, reactionWords, memeFx, hotkeyOf, validHotkey, validImage,
   };
 })();

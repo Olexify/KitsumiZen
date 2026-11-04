@@ -6,9 +6,9 @@ globalThis.KZPet = (() => {
   const { POINTERS } = globalThis.KZ;
   const rand = (a, b) => a + Math.random() * (b - a);
 
-  let S = null, el = null, body = null, img = null, zzz = null;
+  let S = null, el = null, body = null, inner = null, img = null, zzz = null;
   let x = 0, y = 0, tx = 0, ty = 0; // top-left of the pet, and where it is heading
-  let face = 1, state = "idle", raf = 0, last = 0, thinkTimer = 0, wakeAt = 0;
+  let face = 1, state = "idle", raf = 0, last = 0, thinkTimer = 0, breathTimer = 0, wakeAt = 0;
   const mouse = { x: -1e4, y: -1e4, t: 0 };
   let size = 56;
 
@@ -42,6 +42,7 @@ globalThis.KZPet = (() => {
   function tick(now) {
     raf = 0;
     if (!el || state !== "walk") return;
+    if (last && now - last < 1000 / globalThis.KZ.PERF[S.perf].fps - 2) { raf = requestAnimationFrame(tick); return; } // light: 30 fps
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
     last = now;
     const dx = tx - x, dy = ty - y, dist = Math.hypot(dx, dy);
@@ -62,6 +63,24 @@ globalThis.KZPet = (() => {
   function arrive() {
     setState("idle");
     schedule(rand(900, 2200));
+  }
+
+  // A single slow breath every few seconds while resting: no animation (and no repaints) in between.
+  function breathe() {
+    clearTimeout(breathTimer);
+    if (!el || !S) return;
+    if (!globalThis.KZ.PERF[S.perf].life) return; // light: no breathing, blinking or "z z z"
+    if (state !== "walk") {
+      inner.classList.remove("b");
+      void inner.offsetWidth;
+      inner.classList.add("b");
+    }
+    if (state === "sleep") { // a drifting "z z z" with each breath, not an endless animation
+      zzz.classList.remove("go");
+      void zzz.offsetWidth;
+      zzz.classList.add("go");
+    }
+    breathTimer = setTimeout(breathe, S.perf === "quality" ? rand(2500, 5000) : rand(3500, 7000));
   }
 
   function schedule(ms) {
@@ -154,6 +173,11 @@ globalThis.KZPet = (() => {
   }
   function onDown(e) { if (e.button === 0) react(e.clientX, e.clientY); }
   function onResize() { if (el) { x = clamp(x, 4, innerWidth - size - 4); y = clamp(y, 4, innerHeight - size - 4); place(); } }
+  function onVisibility() {
+    if (!el) return;
+    if (document.hidden) { clearTimeout(thinkTimer); clearTimeout(breathTimer); }
+    else { schedule(300); breathe(); }
+  }
   function onFullscreen() { if (el && el.parentNode !== host()) host().appendChild(el); }
 
   const listeners = [
@@ -161,6 +185,7 @@ globalThis.KZPet = (() => {
     [window, "pointerdown", onDown, true],
     [window, "resize", onResize, false],
     [document, "fullscreenchange", onFullscreen, false],
+    [document, "visibilitychange", onVisibility, false],
   ];
 
   function stop() {
@@ -168,8 +193,10 @@ globalThis.KZPet = (() => {
     for (const [t, type, fn, cap] of listeners) t.removeEventListener(type, fn, cap);
     cancelAnimationFrame(raf); raf = 0;
     clearTimeout(thinkTimer);
+    clearTimeout(breathTimer);
+    globalThis.KZ.blink(img, "");
     el.remove();
-    el = body = img = zzz = null;
+    el = body = inner = img = zzz = null;
   }
 
   // Called by content.js whenever settings change. `on` is false where pointers are not allowed.
@@ -189,7 +216,10 @@ globalThis.KZPet = (() => {
       zzz = document.createElement("div");
       zzz.className = "kz-pet-zzz";
       zzz.textContent = "z z z";
-      body.append(img, zzz);
+      inner = document.createElement("div");
+      inner.className = "kz-pet-in";
+      inner.appendChild(img);
+      body.append(inner, zzz);
       el.appendChild(body);
       body.addEventListener("animationend", (e) => { if (e.animationName === "kz-pet-hop") body.classList.remove("hop"); });
       for (const [t, type, fn, cap] of listeners) t.addEventListener(type, fn, cap);
@@ -198,12 +228,15 @@ globalThis.KZPet = (() => {
       host().appendChild(el);
       setState("idle");
       schedule(600);
+      breathe();
     } else if (el.parentNode !== host()) host().appendChild(el);
     el.style.setProperty("--kz-pet-size", `${size}px`);
     el.dataset.mode = s.petMode;
     const src = api.runtime.getURL(def.img);
     if (img.getAttribute("src") !== src) img.src = src;
+    globalThis.KZ.blink(img, def.blink && globalThis.KZ.PERF[s.perf].life ? api.runtime.getURL(def.blink) : "");
     if (!s.petSleep && state === "sleep") { setState("idle"); schedule(300); }
+    breathe();
     onResize();
     schedule(300); // re-plan with the new settings
   }

@@ -7,7 +7,6 @@
   const { DEFAULTS, POINTERS, normalize, pointerLayout, memeFx, hotkeyOf } = globalThis.KZ;
   const { KZMeme, KZSound, KZPet, KZ } = globalThis;
   const TRAIL_LEN = 9;
-  const MAX_PARTICLES = 48;
   let S = normalize();
 
   const flag = (name, on) =>
@@ -46,6 +45,7 @@
       root.style.setProperty("--kz-size", `${S.cursorSize}px`);
       root.style.setProperty("--kz-opacity", S.cursorOpacity / 100);
     }
+    root.setAttribute("data-kz-perf", S.perf);
     syncCursor();
     KZPet.sync(S, pointerHere());
     if (isYouTube) KZMeme.syncOverlay(S, zenOn());
@@ -69,6 +69,7 @@
   let host = null; // element the layer is attached to: the player, or the page in page mode
   let player = null; // player under the mouse (target of meme effects)
   let snap = true;
+  let lastTarget = null;
   let facing = 1, faceAcc = 0, angle = 0, travelled = 0, particles = 0;
 
   function build() {
@@ -89,6 +90,7 @@
     [window, "pointermove", onMove, true],
     [window, "pointerdown", onDown, true],
     [window, "pointerup", onUp, true],
+    [window, "wheel", onWheel, { capture: true, passive: true }],
     [root, "pointerleave", hide, false],
   ];
 
@@ -102,6 +104,7 @@
     } else if (!want && active) {
       active = false;
       for (const [t, type, fn, cap] of listeners) t.removeEventListener(type, fn, cap);
+      if (img) KZ.blink(img, "");
       cancelAnimationFrame(raf); raf = 0;
       clearTimeout(idleTimer);
       clearTimeout(moveTimer);
@@ -129,6 +132,7 @@
 
     if (L.live) {
       img.remove();
+      KZ.blink(img, "");
       Live.attach(shape);
     } else {
       Live.detach();
@@ -136,7 +140,9 @@
         const src = S.cursor === "custom" ? S.cursorImage : api.runtime.getURL(POINTERS[S.cursor].img);
         if (img.getAttribute("src") !== src) img.src = src;
         if (img.parentNode !== shape) shape.appendChild(img);
-      } else img.remove();
+        const def = POINTERS[S.cursor];
+        KZ.blink(img, def.blink && S.cursor !== "custom" && KZ.PERF[S.perf].life ? api.runtime.getURL(def.blink) : "");
+      } else { img.remove(); KZ.blink(img, ""); }
     }
 
     if (L.motion !== "face" && L.motion !== "hop") setFacing(1);
@@ -203,7 +209,13 @@
     box.classList.remove("kz-off");
     if (!L) return;
     wake();
-    if (L.live) Live.moved();
+    if (L.live) {
+      Live.moved();
+      if (e.target !== lastTarget) { // hovering something clickable makes her curious
+        lastTarget = e.target;
+        Live.hover(e.target instanceof Element && !!e.target.closest('a[href], button, [role="button"], [role="link"], input, textarea, select, summary, label'));
+      }
+    }
 
     if (L.motion === "face" || L.motion === "hop") {
       // Turn around only after a deliberate move, not on jitter.
@@ -263,7 +275,7 @@
 
     if (S.particles !== "none") {
       travelled += Math.hypot(vx, vy);
-      const spacing = 10 + S.cursorSize * 0.35;
+      const spacing = (10 + S.cursorSize * 0.35) * KZ.PERF[S.perf].gap;
       while (travelled > spacing) {
         travelled -= spacing;
         spawnTrailParticle();
@@ -277,15 +289,25 @@
 
   // ---------- Live Kitsumi: moods and an eye that follows the motion ----------
   // Layers (pointers/live/): base, eye-*, pupil (moves), mouth-*, extra-*.
+  // Moods come from how the mouse behaves: speed (excited), circling (dizzy), shaking (annoyed, then crying),
+  // a sudden stop (startled), clicks (wink / happy; double click: love; rapid clicks: giggles), holding the
+  // button (cool), hovering something clickable (curious), a long pause (yawn, then sleep), scrolling (eye looks
+  // up / down) and the first move after a while away (hello).
   const Live = (() => {
     const MOODS = { // eye, mouth, extra
       calm: ["normal", "smile", ""], excited: ["star", "open", ""], wink: ["wink", "open", "love"],
       happy: ["happy", "laugh", ""], dizzy: ["dizzy", "wavy", "dizzy"], sleepy: ["sleepy", "sleep", "sleepy"],
       shock: ["shock", "o", "sweat"],
+      curious: ["up", "hmm", "think"], annoyed: ["pout", "pout", "pout"], giggle: ["lol", "laugh", ""],
+      love: ["heart", "open", "love"], cool: ["shades", "smirk", "cool"], cry: ["cry", "cry", "cry"], yawn: ["sleepy", "o", ""],
     };
+    const BASIC = new Set(["calm", "excited", "wink", "happy", "dizzy", "sleepy", "shock"]);
+    // liveReact: "full" (all moods), "basic" (the original seven), "off" (always calm; the eye still follows)
+    const allowed = (m) => S.liveReact === "full" || (S.liveReact === "basic" && BASIC.has(m)) || m === "calm";
     const url = (n) => api.runtime.getURL(`pointers/live/${n}.svg`);
-    let layers = null, mood = "", until = 0, back = 0, sleepTimer = 0;
-    let speed = 0, turn = 0, dir = null, lx = 0, ly = 0;
+    let layers = null, mood = "", until = 0, back = 0, sleepTimer = 0, yawnTimer = 0, holdTimer = 0, lookTimer = 0;
+    let speed = 0, turn = 0, dir = null, lx = 0, ly = 0, hovering = false;
+    let fast = 0, lastSign = 0, revs = [], lastAnnoyed = 0, clicks = [], lastMove = 0, preloaded = false;
 
     function layer(name) {
       const i = document.createElement("img");
@@ -300,6 +322,12 @@
         layers.base.src = url("base");
         layers.pupil.src = url("pupil");
       }
+      if (!preloaded) { // load every mood's art once so switching never flickers
+        preloaded = true;
+        const files = new Set();
+        for (const [e, m, x] of Object.values(MOODS)) { files.add(`eye-${e}`); files.add(`mouth-${m}`); if (x) files.add(`extra-${x}`); }
+        for (const f of files) new Image().src = url(f);
+      }
       for (const k of ["base", "eye", "pupil", "mouth", "extra"]) if (layers[k].parentNode !== shape) shape.appendChild(layers[k]);
       if (!mood) set("calm");
       moved();
@@ -307,12 +335,14 @@
     function detach() {
       if (!layers) return;
       Object.values(layers).forEach((l) => l.remove());
-      clearTimeout(sleepTimer); clearTimeout(back);
+      clearTimeout(sleepTimer); clearTimeout(yawnTimer); clearTimeout(holdTimer); clearTimeout(back);
       mood = "";
     }
+    // Returns false when the reaction level does not allow this mood.
     function set(m, ms = 0) {
+      if (!allowed(m)) return false;
       if (ms) { until = performance.now() + ms; clearTimeout(back); back = setTimeout(settle, ms); }
-      if (m === mood) return;
+      if (m === mood) return true;
       mood = m;
       const [eye, mouth, extra] = MOODS[m];
       layers.eye.src = url(`eye-${eye}`);
@@ -320,21 +350,36 @@
       layers.mouth.src = url(`mouth-${mouth}`);
       layers.extra.hidden = !extra;
       if (extra) layers.extra.src = url(`extra-${extra}`);
+      return true;
     }
+    // The resting mood: curious over something clickable, excited when moving fast, else calm.
+    const base = () => (hovering && allowed("curious") ? "curious" : speed > 14 ? "excited" : "calm");
     // Back to the resting mood once a reaction is over.
-    function settle() { if (performance.now() >= until) set(speed > 14 ? "excited" : "calm"); }
+    function settle() { if (performance.now() >= until && layers) set(base()); }
 
-    // Any movement: wake up (startled if asleep) and restart the doze timer.
+    // Any movement: greet after a while away, wake up (startled if asleep), restart the yawn / doze timers.
     function moved() {
       if (!layers) return;
+      const now = performance.now();
       if (mood === "sleepy") set("shock", 500);
-      clearTimeout(sleepTimer);
+      else if (lastMove && now - lastMove > 6000) set("happy", 900); // hello again
+      lastMove = now;
+      clearTimeout(sleepTimer); clearTimeout(yawnTimer);
+      yawnTimer = setTimeout(() => set("yawn", 1500), 4500);
       sleepTimer = setTimeout(() => set("sleepy"), 7000);
+    }
+
+    // The pointer moved over something clickable (or left it).
+    function hover(on) {
+      if (!layers || on === hovering) return;
+      hovering = on;
+      if (performance.now() >= until) set(base());
     }
 
     // Per frame while moving; returns true while the eye is still easing.
     function frame(vx, vy) {
       if (!layers) return false;
+      const now = performance.now();
       const v = Math.hypot(vx, vy);
       speed = speed * 0.85 + v * 0.15;
       // Circling fast winds up `turn`; enough of it makes her dizzy (with a head spin).
@@ -343,14 +388,14 @@
         if (dir !== null) {
           let delta = d - dir;
           delta -= Math.round(delta / (2 * Math.PI)) * 2 * Math.PI;
-          turn += delta;
+          if (Math.abs(delta) < 1.3) turn += delta; // a sharp reversal is shaking, not circling
         }
         dir = d;
       }
       // How easily she gets dizzy: loops needed (radians) and how fast the winding-up fades.
       const [need, fade] = { off: [Infinity, 0.99], hard: [5 * Math.PI, 0.985], normal: [3 * Math.PI, 0.99], easy: [1.5 * Math.PI, 0.995] }[S.dizzy];
       turn *= fade; // unwinds when she stops circling
-      if (Math.abs(turn) > need && mood !== "dizzy") { // normal: ~1.5 quick loops
+      if (Math.abs(turn) > need && mood !== "dizzy" && allowed("dizzy")) { // normal: ~1.5 quick loops
         turn = 0;
         set("dizzy", S.dizzyTime * 1000);
         box.classList.remove("kz-dizzy");
@@ -358,7 +403,23 @@
         box.classList.add("kz-dizzy");
         setTimeout(() => box.classList.remove("kz-dizzy"), 950);
       }
-      if (performance.now() >= until) set(speed > 14 ? "excited" : "calm");
+      // Shaking the mouse side to side annoys her; keep going and she cries.
+      if (Math.abs(vx) > 7) {
+        const s = Math.sign(vx);
+        if (lastSign && s !== lastSign) revs.push(now);
+        lastSign = s;
+      }
+      revs = revs.filter((t) => now - t < 650);
+      if (revs.length >= 4 && mood !== "annoyed" && mood !== "cry" && mood !== "dizzy") {
+        revs = [];
+        const again = now - lastAnnoyed < 5000;
+        lastAnnoyed = now;
+        set(again ? "cry" : "annoyed", 1500);
+      }
+      // A sudden stop after a fast move startles her.
+      fast = Math.max(fast * 0.92, v);
+      if (v < 0.5 && fast > 20) { fast = 0; if (!["dizzy", "annoyed", "cry"].includes(mood)) set("shock", 450); }
+      if (now >= until) set(base());
       // Eye looks the way she is moving.
       const k = v > 0.5 ? Math.min(1, v / 6) * 1.6 / v : 0;
       lx += (vx * k - lx) * 0.25;
@@ -369,24 +430,50 @@
       return lx !== 0 || ly !== 0;
     }
 
-    function clicked() {
-      if (layers) set(Math.random() < 0.6 ? "wink" : "happy", 700);
+    // Scrolling: the eye glances up or down for a moment.
+    function look(dy) {
+      if (!layers || mood !== "calm" && mood !== "excited" && mood !== "curious") return;
+      lx = 0; ly = Math.sign(dy) * 1.8;
+      layers.pupil.style.setProperty("--lx", "0");
+      layers.pupil.style.setProperty("--ly", ly);
+      clearTimeout(lookTimer);
+      lookTimer = setTimeout(() => { lx = ly = 0; layers?.pupil.style.setProperty("--ly", "0"); }, 450);
     }
 
-    return { attach, detach, moved, frame, clicked };
+    // Clicks: one is a wink or a happy face, a quick double click is love, rapid clicking tickles her.
+    function clicked() {
+      if (!layers) return;
+      const now = performance.now();
+      clicks = clicks.filter((t) => now - t < 700);
+      clicks.push(now);
+      if (clicks.length >= 4 && set("giggle", 1400)) { clicks = []; return; }
+      if (clicks.length === 2 && now - clicks[0] < 380 && set("love", 1000)) return;
+      set(Math.random() < 0.6 ? "wink" : "happy", 700);
+    }
+
+    // Holding the button down for a moment makes her put on her shades.
+    function down() {
+      if (!layers) return;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => set("cool", 1600), 650);
+    }
+    function up() { clearTimeout(holdTimer); }
+
+    return { attach, detach, moved, frame, clicked, hover, look, down, up };
   })();
 
   // One short-lived element animated entirely by CSS (see .kz-p in pointer.css).
   // Trails respect the cap; click effects (`force`) are bounded and always shown.
+  const EASE = { petal: "ease-in", poof: "ease-out" };
   function particle(type, x, y, vars, force = false) {
-    if (particles >= MAX_PARTICLES && !force) return;
+    if (particles >= KZ.PERF[S.perf].cap && !force) return;
     particles++;
     const p = el(`kz-p kz-p-${type}`);
-    p.style.setProperty("--x", `${x.toFixed(1)}px`);
-    p.style.setProperty("--y", `${y.toFixed(1)}px`);
-    for (const k in vars) p.style.setProperty(`--${k}`, vars[k]);
-    p.addEventListener("animationend", () => { p.remove(); particles--; }, { once: true });
+    for (const k of ["s", "c", "kz-color"]) if (vars[k] !== undefined) p.style.setProperty(`--${k}`, vars[k]);
+    const n = (k, dflt) => (vars[k] === undefined ? dflt : parseFloat(vars[k]));
     fx.appendChild(p);
+    KZ.fly(p, { x, y, dx: n("dx", 0), dy: n("dy", 0), r: n("r", 0), s0: n("s0", 1), s1: n("s1", 0.2), o0: n("o0", 1), d: n("d", 0.8), ease: EASE[type] })
+      .then(() => { p.remove(); particles--; });
   }
 
   function spawnTrailParticle() {
@@ -460,7 +547,8 @@
     } else if (kind === "emoji") {
       KZMeme.emojiBurst(fx, x, y, s * 0.9, S);
     } else if (BURSTS[kind]) {
-      const { type, n, size, fall } = BURSTS[kind];
+      const { type, size, fall } = BURSTS[kind];
+      const n = Math.max(3, Math.round(BURSTS[kind].n * KZ.PERF[S.perf].burst));
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + rand(-0.3, 0.3), dist = s * rand(1.2, 2.4);
         particle(type, x, y, {
@@ -514,7 +602,7 @@
     measure();
     if (L) {
       box.classList.add("kz-down");
-      if (L.live) Live.clicked();
+      if (L.live) { Live.clicked(); Live.down(); }
       if (L.motion === "hop" && S.hopMode === "click") { // two quick hops per click
         box.classList.remove("kz-hopping");
         void box.offsetWidth;
@@ -525,7 +613,8 @@
     }
     if (player && zenOn() && S.fxOnClick && memeFx(S)) fireMeme(player, tx, ty);
   }
-  function onUp() { box?.classList.remove("kz-down"); }
+  function onUp() { box?.classList.remove("kz-down"); if (L?.live) Live.up(); }
+  function onWheel(e) { if (L?.live && !box.classList.contains("kz-off")) Live.look(e.deltaY); }
 
   // Meme hotkey: fire at the mouse if it is over the player, else at the player's center.
   function memeHotkey(combo) {

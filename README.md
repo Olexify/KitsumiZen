@@ -36,8 +36,12 @@ Cozy pet. **Save current** stores your own named setups (up to 8; hotkeys and up
 Pick a pointer from the live-preview grid:
 
 - **Simple**: System (default), Hidden, Dot, Ring, Crosshair, Glow, Arrow, Comet.
-- **Live Kitsumi**: an interactive Kitsumi whose eye follows your movement and whose mood reacts: excited when you
-  move fast, a wink or laugh when you click, a dizzy head spin if you circle quickly, and she dozes off when idle.
+- **Live Kitsumi**: an interactive Kitsumi whose eye follows your movement and whose mood reacts to how you use the
+  mouse: excited when you move fast, startled when you stop suddenly, a dizzy head spin if you circle (you choose how
+  easily), annoyed and then crying if you shake the mouse, a wink or laugh when you click, love eyes on a double click,
+  giggles when you click rapidly, shades when you hold the button, a curious look over links and buttons, her eye
+  glancing up and down as you scroll, a hello after you have been away, and a yawn before she dozes off when idle.
+  "Live Kitsumi reactions" can limit her to the basic moods or just the eye.
 - **Decorative** (original art): Kitsumi, Face, Wink, Smitten, Sleepy, Cool, LOL, Shocked, Crying, Pout, Shinobi, Party, and friends Neko, Usagi, Tanuki, Panda, Piyo, Kero, Obake, Paw, Foxfire, Fan, Fox tail, Kanzashi,
   Sakura, Pony racer, Ninja fox, Shuriken, Kunai, Ramen, Carrot, Horseshoe. The friends blink every few seconds.
 - **Your image**: upload a PNG, JPEG, GIF (animation kept), WebP or SVG. Choose a center or top-left hot spot.
@@ -64,6 +68,10 @@ Then tune color, size, opacity, fade-when-idle, and:
   stars, bubbles, fireworks or emoji.
 
 Pointers are drawn inside the player, so they show in fullscreen and in screen recordings.
+
+**Performance** (General tab): "Effects quality" is Smooth and pretty, Balanced (default) or Light. Light uses fewer
+particles, no drop shadows, no blinking or breathing and a calmer pet, to save battery. Pointers on other websites run
+in the top frame only unless you tick "Also in embedded frames".
 
 ### Pet tab
 

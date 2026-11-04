@@ -20,6 +20,8 @@ def eyes(kind, color=EYE, cx=(23.5, 40.5), y=36):
     for x in cx:
         if kind == "happy":  # closed ^ ^
             out += f'  <path d="M{x - 3.2} {y + 1} Q{x} {y - 4} {x + 3.2} {y + 1}" fill="none" stroke="{EYE}" stroke-width="1.9" stroke-linecap="round"/>\n'
+        elif kind == "blink":  # lids shut
+            out += f'  <path d="M{x - 3.2} {y + .6} Q{x} {y + 2.6} {x + 3.2} {y + .6}" fill="none" stroke="{color}" stroke-width="1.7" stroke-linecap="round"/>\n'
         else:
             out += (f'  <ellipse cx="{x}" cy="{y}" rx="3" ry="4.1" fill="{color}"/>\n'
                     f'  <circle cx="{x - 1}" cy="{y - 1.6}" r="1.25" fill="#fff"/>\n'
@@ -41,15 +43,9 @@ FACE = lambda fill: f'  <ellipse cx="32" cy="37" rx="22" ry="19" fill="{fill}"/>
 OUT = 'stroke="#6b4a52" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"'
 
 
-BLINK = ("  <style>.blink { transform-box: fill-box; transform-origin: center; animation: b 4.2s infinite; }"
-         " @keyframes b { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }</style>\n")
-
-
 def wrap(comment, back, face, front, expr, eye=EYE, eye_happy=None):
-    e = eyes(expr, eye_happy if expr == "happy" and eye_happy else eye)
-    if expr == "normal":  # pointers blink every few seconds (CSS animation runs inside <img> SVGs)
-        e = f'  <g class="blink">\n{e}  </g>\n'
-    return (SVG + f"  <!-- {comment} (original KitsumiZen art) -->\n" + (BLINK if expr == "normal" else "")
+    e = eyes(expr, eye_happy if expr in ("happy", "blink") and eye_happy else eye)
+    return (SVG + f"  <!-- {comment} (original KitsumiZen art) -->\n"
             + f'  <g {OUT}>\n{back}{face}  </g>\n' + BLUSH + e + mouth(expr)
             + f'  <g {OUT}>\n{front}  </g>\n</svg>\n')
 
@@ -132,5 +128,6 @@ FRIENDS = {"neko": cat, "usagi": bunny, "tanuki": tanuki, "panda": panda, "piyo"
 if __name__ == "__main__":
     for name, fn in FRIENDS.items():
         write(f"pointers/friend-{name}.svg", fn("normal"))
+        write(f"pointers/friend-{name}-blink.svg", fn("blink"))  # swapped in briefly by the pointer / pet to blink
         write(f"stickers/friend-{name}.svg", fn("happy"))
     print("wrote friends art")

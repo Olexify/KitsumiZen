@@ -17,7 +17,8 @@ html[data-kz-hidecursor="player"] .html5-video-player *,
 html[data-kz-hidecursor="page"],
 html[data-kz-hidecursor="page"] * { cursor: none !important; }
 
-.kz-fx { position: absolute; inset: 0; }
+.kz-fx { position: absolute; inset: 0; contain: layout style; }
+.kz-p.kz-w { animation: none; } /* flown with the Web Animations API instead (see KZ.fly) */
 .kz-pointer {
   position: absolute; inset: 0;
   opacity: var(--kz-opacity, 1); transition: opacity .35s ease;
@@ -198,3 +199,6 @@ html[data-kz-hidecursor="page"] * { cursor: none !important; }
   background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, .85) 0 12%, rgba(160, 220, 255, .25) 40%, rgba(160, 220, 255, .08));
   animation-timing-function: ease-out;
 }
+
+/* light performance level: no drop shadows (filters are repainted whenever the art changes) */
+html[data-kz-perf="light"] .kz-img, html[data-kz-perf="light"] .kz-pet img { filter: none; }

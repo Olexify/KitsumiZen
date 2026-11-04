@@ -508,6 +508,8 @@ LIVE_EYES = {
   <path d="M33 31.8 L32.4 32.9 M35.6 32.6 V33.8 M38.2 31.8 L38.8 32.9" stroke="#5a1e12" stroke-width=".8" stroke-linecap="round"/>
 """,
 }
+# more moods for Live Kitsumi: curious (up + think mark), annoyed (pout), giggle (lol), cool (shades), crying
+LIVE_EYES.update({"lol": EYES["lol"], "cry": EYES["cry"], "pout": EYES["pout"], "up": EYES["up"], "shades": EYES["shades"]})
 LIVE_PUPIL = """  <ellipse cx="35.7" cy="31.1" rx="1" ry="1.4" fill="#4a160c"/>
   <circle cx="34.4" cy="29.2" r="1.3" fill="#fff"/>
   <circle cx="36.7" cy="33" r=".6" fill="#fff"/>
@@ -528,6 +530,10 @@ LIVE_EXTRAS = {
     "sweat": """  <path d="M45.4 19.5 C47.6 22.8 48.2 25 46.6 26.4 C45 27.6 43 26.2 43.8 24 C44.2 22.8 44.8 21.2 45.4 19.5 Z" fill="#9fdcff" stroke="#2a7fb8" stroke-width=".8"/>
 """,
 }
+
+
+LIVE_EXTRAS.update({"think": EXTRAS["think"], "pout": EXTRAS["pout"], "cry": EXTRAS["cry"],
+                    "cool": '  <g transform="translate(-7 3)">\n' + EXTRAS["cool"] + "  </g>\n"})  # keep the sparkle inside the box
 
 
 def live_layer(body, comment, defs=False):

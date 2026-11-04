@@ -12,7 +12,7 @@ const EXT = path.resolve(__dirname, "..");
 const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-video-player" style="position:relative;overflow:hidden;width:640px;height:360px">
 <div class="html5-video-container"><video></video></div><div class="ytp-chrome-bottom"></div><div class="ytp-ce-element"></div>
 <div class="ytp-bezel"></div><div class="ytp-speedmaster-overlay"></div>
-<div class="ytp-caption-window-container"></div></div><div id="below">below</div><div id="masthead-container">m</div>
+<div class="ytp-caption-window-container"></div><a href="#" id="lnk" style="position:absolute;left:300px;top:300px;color:#fff">link</a></div><div id="below">below</div><div id="masthead-container">m</div>
 <script>document.getElementById("movie_player").addEventListener("click", () => { window.clicks = (window.clicks || 0) + 1; });</script>
 </body></html>`;
 
@@ -330,6 +330,41 @@ const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-v
     }
     assert.ok(await q(() => window.dz > 0), "dizzy 'easy' reacts to under one loop");
     await set({ dizzy: "normal", dizzyTime: 2 }); await settle();
+    // more Live moods and interactions
+    const eye = () => q(() => document.querySelector(".kz-live-eye").src.split("/").pop());
+    const rest = () => p.waitForTimeout(1900);
+    await set({ dizzy: "normal" }); await settle(); await rest();
+    await p.mouse.move(200, 250); await p.mouse.move(310, 308, { steps: 4 }); await p.waitForTimeout(800); // (a sudden stop startles her first)
+    assert.equal(await eye(), "eye-up.svg", "curious over a link");
+    await p.mouse.move(150, 120, { steps: 4 }); await p.waitForTimeout(800);
+    assert.equal(await eye(), "eye-normal.svg", "calm again away from it");
+    await p.mouse.dblclick(150, 120); await p.waitForTimeout(100);
+    assert.equal(await eye(), "eye-heart.svg", "double click: love");
+    await rest();
+    for (let i = 0; i < 4; i++) await p.mouse.click(150, 120);
+    await p.waitForTimeout(100);
+    assert.equal(await eye(), "eye-lol.svg", "rapid clicks: giggles");
+    await rest();
+    await p.mouse.down(); await p.waitForTimeout(800);
+    assert.equal(await eye(), "eye-shades.svg", "holding the button: shades");
+    await p.mouse.up(); await rest();
+    for (let i = 0; i < 10; i++) { await p.mouse.move(i % 2 ? 100 : 400, 120); await p.waitForTimeout(40); }
+    await p.waitForTimeout(150);
+    assert.equal(await eye(), "eye-pout.svg", "shaking the mouse: annoyed");
+    await rest();
+    await p.mouse.wheel(0, 120); await p.waitForTimeout(100);
+    assert.equal(await q(() => document.querySelector(".kz-live-pupil").style.getPropertyValue("--ly")), "1.8", "scrolling: the eye glances down");
+    await set({ liveReact: "off" }); await settle(); await rest();
+    for (let i = 0; i < 4; i++) await p.mouse.click(150, 120);
+    await p.waitForTimeout(100);
+    assert.equal(await eye(), "eye-normal.svg", "reactions off: always calm");
+    await set({ liveReact: "basic" }); await settle(); await rest();
+    for (let i = 0; i < 4; i++) await p.mouse.click(150, 120);
+    await p.waitForTimeout(100);
+    assert.match(await eye(), /eye-(wink|happy)\.svg$/, "basic reactions: only the original moods");
+    await set({ liveReact: "full" }); await settle();
+    await p.mouse.move(120, 100); await p.mouse.move(130, 105); await p.waitForTimeout(5200);
+    assert.equal(await q(() => document.querySelector(".kz-live-mouth").src.split("/").pop()), "mouth-o.svg", "a long pause: she yawns");
     await set({ cursor: "system" }); await settle();
 
     // more click particles
@@ -379,6 +414,21 @@ const MOCK = `<html><body style="margin:0"><div id="movie_player" class="html5-v
     await p.mouse.move(300, 200, { steps: 8 }); await p.waitForTimeout(300);
     assert.equal(await q(() => document.querySelector(".kz-flip").style.getPropertyValue("--kz-flip")), "1", "no-turn mode never flips");
     await set({ flipMode: "mirror", motion: "auto", cursor: "dot" }); await settle();
+
+    // performance levels
+    await set({ cursor: "friend-neko", perf: "balanced", particles: "none" }); await settle();
+    assert.equal(await q(() => document.documentElement.getAttribute("data-kz-perf")), "balanced", "perf level is mirrored on the page");
+    assert.equal(await q(() => document.querySelectorAll(".kz-cursor .kz-shape img").length), 2, "friends blink: eyes-shut copy sits over the art");
+    await set({ perf: "light" }); await settle();
+    assert.equal(await q(() => document.querySelectorAll(".kz-cursor .kz-shape img").length), 1, "light: no blinking");
+    assert.equal(await q(() => getComputedStyle(document.querySelector(".kz-img")).filter), "none", "light: no drop shadow");
+    await set({ cursor: "dot", particles: "sparkles" }); await settle();
+    await p.mouse.move(60, 60); await p.mouse.move(800, 400, { steps: 60 });
+    assert.ok(await q(() => document.querySelectorAll(".kz-p").length) <= 20, "light: at most 20 trail particles at once");
+    await set({ perf: "quality", cursor: "dot", particles: "sparkles" }); await settle();
+    await p.mouse.move(60, 60); await p.mouse.move(800, 400, { steps: 60 });
+    assert.ok(await q(() => document.querySelectorAll(".kz-p").length) > 20, "quality: a longer trail");
+    await set({ perf: "balanced", particles: "none", cursor: "system" }); await settle();
 
     // companion pet
     await set({ pet: "friend-neko", petMode: "perch", petSize: 60, cursor: "system" }); await settle();

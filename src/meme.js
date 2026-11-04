@@ -37,11 +37,10 @@ globalThis.KZMeme = (() => {
         const dist = size * (style === "ring" ? 2.6 : rand(1.6, 2.8));
         dx = Math.cos(a) * dist; dy = Math.sin(a) * dist;
       }
-      const e = transient("div", "kz-p kz-p-emoji", layer, {
-        x: `${sx.toFixed(1)}px`, y: `${sy.toFixed(1)}px`, s: `${size.toFixed(1)}px`,
-        dx: `${dx.toFixed(1)}px`, dy: `${dy.toFixed(1)}px`,
-        r: `${(style === "ring" ? 0 : rand(-60, 60)).toFixed(0)}deg`, d: `${rand(0.8, 1.1).toFixed(2)}s`, s0: 0.3, s1: 1.1,
-      });
+      const e = node("div", "kz-p kz-p-emoji");
+      e.style.setProperty("--s", `${size.toFixed(1)}px`);
+      layer.appendChild(e);
+      globalThis.KZ.fly(e, { x: sx, y: sy, dx, dy, r: style === "ring" ? 0 : rand(-60, 60), d: rand(0.8, 1.1), s0: 0.3, s1: 1.1 }).then(() => e.remove());
       e.textContent = style === "ring" ? list[i % list.length] : pick(list);
     }
   }
